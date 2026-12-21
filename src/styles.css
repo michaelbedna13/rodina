@@ -825,16 +825,174 @@ body:has(.vstup) {
   transform: translate(-50%, 0);
 }
 
+/* menu v liště je jen pro počítač */
+.lista__menu {
+  display: none;
+}
+
 @media (min-width: 900px) {
-  /* na velké obrazovce vše na jedné levé ose s plakátem */
-  .lista,
-  .stranka {
-    margin-left: 0;
+  :root {
+    --sirka: 86rem;
+  }
+  body {
+    padding-bottom: 0;
   }
   .nav {
-    grid-template-columns: repeat(3, max-content);
-    gap: 3rem;
-    padding-inline: var(--okraj);
+    display: none;
+  }
+  .toast {
+    bottom: 1.5rem;
+  }
+
+  /* lišta: znak, menu, profil */
+  .lista {
+    max-width: calc(var(--sirka) + 2 * var(--okraj));
+    margin: 0;
+    padding: 1.25rem var(--okraj) 0;
+    align-items: center;
+    border-bottom: 0;
+  }
+  .lista--plakat {
+    padding-inline: 0;
+    max-width: var(--sirka);
+  }
+  .lista__menu {
+    display: flex;
+    gap: 2.25rem;
+    margin-right: auto;
+    margin-left: 3rem;
+  }
+  .lista__polozka {
+    font-family: var(--titul);
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1;
+    text-decoration: none;
+    opacity: 0.72;
+    padding-block: 0.4rem;
+  }
+  .lista__polozka[aria-current='page'] {
+    opacity: 1;
+    text-decoration: underline;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 0.18em;
+  }
+  .lista__polozka:hover {
+    opacity: 1;
+  }
+
+  /* plakát: vlevo kdy a co, vpravo odpověď */
+  .plakat {
+    min-height: 0;
+    padding-bottom: 3.5rem;
+  }
+  .plakat__obsah {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
+    gap: 2rem clamp(2.5rem, 5vw, 6rem);
+    align-items: end;
+    max-width: var(--sirka);
+    padding-top: clamp(2.5rem, 7svh, 5rem);
+  }
+  .plakat__den {
+    font-size: clamp(10rem, min(26vw, 40svh), 22rem);
+  }
+  .plakat__vedle {
+    font-size: clamp(2.6rem, min(5.5vw, 8.5svh), 5rem);
+  }
+  .plakat__nazev {
+    font-size: clamp(4.5rem, min(8.5vw, 15svh), 10rem);
+  }
+  .plakat__odpoved {
+    padding-bottom: 0.4rem;
+  }
+  .plakat__odpoved .rsvp--velka {
+    margin-top: 0;
+    max-width: none;
+  }
+  .plakat__odpoved .vzkaz {
+    max-width: none;
+  }
+  .plakat--prazdny .plakat__obsah {
+    display: block;
+  }
+  .plakat--prazdny {
+    min-height: 0;
+  }
+
+  /* stránky pod plakátem */
+  .stranka {
+    max-width: calc(var(--sirka) + 2 * var(--okraj));
+    margin: 0;
+    padding-top: 3rem;
+  }
+  .stranka--dvesloupce {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
+    gap: 0 clamp(2.5rem, 5vw, 6rem);
+    align-items: start;
+  }
+  .stranka--dvesloupce > .sekce,
+  .bok > .sekce:first-child {
+    margin-top: 0;
+  }
+  .stranka--formular {
+    max-width: calc(40rem + 2 * var(--okraj));
+  }
+  .alba {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+  .bok .alba {
+    grid-template-columns: 1fr;
+  }
+  .akce {
+    grid-template-columns: 6.5rem 1fr;
+    gap: 1.5rem;
+  }
+  .akce__den {
+    font-size: 4rem;
+  }
+
+  /* přihlášení vedle sebe: velký nápis a formulář */
+  .vstup {
+    max-width: calc(64rem + 2 * var(--okraj));
+    display: grid;
+    grid-template-columns: 1fr 26rem;
+    grid-template-areas:
+      'nadpis formular'
+      'uvod formular'
+      'uvod prepnout';
+    gap: 0 4rem;
+    align-content: center;
+  }
+  .vstup__nadpis {
+    grid-area: nadpis;
+    align-self: end;
+  }
+  .vstup__uvod {
+    grid-area: uvod;
+  }
+  .vstup .formular {
+    grid-area: formular;
+    align-self: end;
+  }
+  .vstup__prepnout {
+    grid-area: prepnout;
+  }
+}
+
+@media (hover: hover) {
+  .album:hover {
+    background: #f6f6f7;
+  }
+  .akce__nazev:hover,
+  .album__odkaz:hover .album__nazev {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.12em;
+  }
+  .akce__datum:hover {
+    filter: brightness(0.94);
   }
 }
 

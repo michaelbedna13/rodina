@@ -27,7 +27,7 @@ const esc = (s) =>
 // nedělitelná mezera po jednopísmenných slovech (v, k, s, z, o, u, a, i)
 const cz = (s) => esc(s).replace(/(^|[\s(„])([vkszouaiVKSZOUAI])\s/g, `$1$2${NB}`);
 
-const druh = (d) => DRUHY[d] ?? DRUHY.jine;
+const druh = (d) => DRUHY[d] ?? DRUHY.akce;
 const jmeno = (uid) => stav.clenove.find((c) => c.user_id === uid)?.jmeno ?? 'Bývalý člen';
 
 const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
@@ -137,23 +137,24 @@ const mojeOdpoved = (id) => stav.odpovedi.find((o) => o.akce_id === id && o.user
 
 /* ---------- šablony ---------- */
 
-function horniLista(naPlakatu = false) {
+function odkazyMenu(aktivni, trida) {
+  const polozka = (href, text, klic) =>
+    `<a href="${href}" class="${trida}" ${aktivni === klic ? 'aria-current="page"' : ''}>${text}</a>`;
+  return `${polozka('#/', 'Akce', 'akce')}${polozka('#/fotky', 'Fotky', 'fotky')}${polozka('#/rodina', 'Rodina', 'rodina')}`;
+}
+
+// na počítači je menu nahoře v liště, na mobilu dole
+function horniLista(naPlakatu = false, aktivni = '') {
   return `
     <header class="lista ${naPlakatu ? 'lista--plakat' : ''}">
       <a class="lista__znak" href="#/">Rodina</a>
+      <nav class="lista__menu" aria-label="Hlavní menu">${odkazyMenu(aktivni, 'lista__polozka')}</nav>
       <a class="lista__ja" href="#/profil" aria-label="Můj profil">${esc(stav.ja?.jmeno ?? '')}</a>
     </header>`;
 }
 
 function navigace(aktivni) {
-  const polozka = (href, text, klic) =>
-    `<a href="${href}" class="nav__polozka" ${aktivni === klic ? 'aria-current="page"' : ''}>${text}</a>`;
-  return `
-    <nav class="nav" aria-label="Hlavní menu">
-      ${polozka('#/', 'Akce', 'akce')}
-      ${polozka('#/fotky', 'Fotky', 'fotky')}
-      ${polozka('#/rodina', 'Rodina', 'rodina')}
-    </nav>`;
+  return `<nav class="nav" aria-label="Hlavní menu">${odkazyMenu(aktivni, 'nav__polozka')}</nav>`;
 }
 
 function seznamJmen(ids) {
@@ -214,8 +215,9 @@ function plakat(a, { detail = false } = {}) {
   const datum = a.datum;
   return `
     <section class="plakat" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
-      ${horniLista(true)}
+      ${horniLista(true, 'akce')}
       <div class="plakat__obsah">
+       <div class="plakat__hlavni">
         <p class="plakat__druh">${d.nazev}, ${zaKolik(datum)}</p>
         <div class="plakat__kdy">
           <span class="plakat__den">${datum.getDate()}.</span>
@@ -228,9 +230,12 @@ function plakat(a, { detail = false } = {}) {
           detail ? cz(a.nazev) : `<a href="#/akce/${a.id}">${cz(a.nazev)}</a>`
         }</h1>
         ${a.misto ? `<p class="plakat__misto">${cz(a.misto)}</p>` : ''}
+       </div>
+       <div class="plakat__odpoved">
         ${tlacitkaOdpovedi(a, true)}
         ${kdoPrijde(a)}
         ${detail ? '' : `<a class="plakat__vice" href="#/akce/${a.id}">Podrobnosti a${NB}fotky</a>`}
+       </div>
       </div>
     </section>`;
 }
@@ -239,7 +244,7 @@ function prazdnyPlakat() {
   const d = druh('sesleni');
   return `
     <section class="plakat plakat--prazdny" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
-      ${horniLista(true)}
+      ${horniLista(true, 'akce')}
       <div class="plakat__obsah">
         <h1 class="plakat__nazev">Nic v${NB}plánu</h1>
         <p class="plakat__misto">Kdy se zase uvidíme? Navrhni termín a${NB}ostatní ti dají vědět, jestli můžou.</p>
@@ -387,8 +392,8 @@ function obrazovkaDomu() {
   const fotky = stav.fotky.slice(0, 3);
   return `
     ${prvni ? plakat(prvni) : prazdnyPlakat()}
-    <main class="stranka">
-      <section class="sekce">
+    <main class="stranka stranka--dvesloupce">
+      <section class="sekce sekce--hlavni">
         <div class="sekce__hlava">
           <h2 class="nadpis">Další akce</h2>
           <a class="tl tl--obrys" href="#/akce/nova">Nová akce</a>
@@ -399,6 +404,7 @@ function obrazovkaDomu() {
             : `<p class="prazdno">${prvni ? 'Po téhle akci zatím nic dalšího. ' : ''}Napadá tě něco? Bowling, grilovačka, výlet na hrad?</p>`
         }
       </section>
+      <div class="bok">
       ${
         narozky.length
           ? `<section class="sekce">
@@ -421,6 +427,7 @@ function obrazovkaDomu() {
             : `<p class="prazdno">Zatím tu nejsou žádné fotky. Máš album z${NB}poslední sešlosti? Vlož sem odkaz na Google Fotky nebo iCloud.</p>`
         }
       </section>
+      </div>
     </main>
     ${navigace('akce')}`;
 }
@@ -432,20 +439,22 @@ function obrazovkaAkce(id) {
   const fotky = stav.fotky.filter((f) => f.akce_id === a.id);
   return `
     ${plakat(a, { detail: true })}
-    <main class="stranka">
+    <main class="stranka stranka--dvesloupce">
+      <div class="sekce--hlavni">
       ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
-      <section class="sekce">
+      <section class="sekce sekce--akce">
+        <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
+        ${muzeUpravit ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
+      </section>
+      <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
+      </div>
+      <section class="sekce bok">
         <div class="sekce__hlava">
           <h2 class="nadpis">Fotky z${NB}akce</h2>
           <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz</a>
         </div>
         ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
       </section>
-      <section class="sekce sekce--akce">
-        <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
-        ${muzeUpravit ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
-      </section>
-      <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
     </main>
     ${navigace('akce')}`;
 }
@@ -460,13 +469,13 @@ function obrazovkaFormularAkce(id) {
   const hodnotaCasu = datum ? `${String(datum.getHours()).padStart(2, '0')}:${String(datum.getMinutes()).padStart(2, '0')}` : '17:00';
   const zvolenyDruh = a?.druh ?? 'sesleni';
   return `
-    ${horniLista()}
+    ${horniLista(false, 'akce')}
     <main class="stranka stranka--formular">
       <h1 class="nadpis nadpis--velky">${a ? 'Upravit akci' : 'Nová akce'}</h1>
       <form class="formular" data-form="akce" data-id="${a?.id ?? ''}">
         <label class="pole"><span>Co se chystá</span><input name="nazev" required maxlength="60" value="${esc(a?.nazev ?? '')}" placeholder="Bowling u${NB}Kotelny" /></label>
         <fieldset class="pole pole--druhy">
-          <legend>Druh akce, podle něj se vybarví plakát</legend>
+          <legend>Druh, podle něj se vybarví plakát</legend>
           <div class="druhy">
             ${Object.entries(DRUHY)
               .map(
@@ -504,7 +513,7 @@ function obrazovkaFormularAkce(id) {
 
 function obrazovkaFotky() {
   return `
-    ${horniLista()}
+    ${horniLista(false, 'fotky')}
     <main class="stranka">
       <div class="sekce__hlava">
         <h1 class="nadpis nadpis--velky">Fotky</h1>
@@ -523,7 +532,7 @@ function obrazovkaFormularFotek() {
   const predvybrana = new URLSearchParams(location.hash.split('?')[1] ?? '').get('akce');
   const moznosti = [...minule(), ...budouci()].sort((a, b) => b.datum - a.datum);
   return `
-    ${horniLista()}
+    ${horniLista(false, 'fotky')}
     <main class="stranka stranka--formular">
       <h1 class="nadpis nadpis--velky">Odkaz na fotky</h1>
       <p class="uvod">Fotky nahraj do svého alba (Google Fotky, iCloud, Rajče…), vytvoř odkaz pro sdílení a${NB}vlož ho sem.</p>
@@ -551,8 +560,9 @@ function obrazovkaRodina() {
   const narozky = dalsiNarozeniny();
   const bezNarozenin = stav.clenove.filter((c) => !c.narozeniny);
   return `
-    ${horniLista()}
-    <main class="stranka">
+    ${horniLista(false, 'rodina')}
+    <main class="stranka stranka--dvesloupce">
+      <div class="sekce--hlavni">
       <h1 class="nadpis nadpis--velky">Rodina</h1>
       <p class="uvod">${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')} s${NB}účtem.</p>
       <ul class="clenove">
@@ -568,7 +578,8 @@ function obrazovkaRodina() {
           )
           .join('')}
       </ul>
-      <section class="sekce pozvanka">
+      </div>
+      <section class="sekce pozvanka bok">
         <h2 class="nadpis">Pozvat dalšího</h2>
         <p>Pošli odkaz na tenhle web a${NB}kód rodiny. Účet si pak každý založí sám.</p>
         ${
