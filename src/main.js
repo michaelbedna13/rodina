@@ -478,36 +478,43 @@ function obrazovkaDomu() {
     ${navigace('akce')}`;
 }
 
-function obrazovkaAkce(id) {
+// detail akce: karta přes rozostřenou úvodní stránku
+function kartaAkce(id) {
   const a = stav.akce.find((x) => x.id === id);
   if (!a) return obrazovkaNenalezeno();
+  const d = druh(a.druh);
+  const datum = a.datum;
   const fotky = stav.fotky.filter((f) => f.akce_id === a.id);
   return `
-    ${plakat(a, { detail: true })}
-    <main class="stranka stranka--dvesloupce">
-      <div class="sekce--hlavni">
+    <div class="pod-kartou" inert>${obrazovkaDomu()}</div>
+    <div class="karta-zavoj" data-akce="zavrit-kartu" aria-hidden="true"></div>
+    <section class="karta" role="dialog" aria-modal="true" aria-labelledby="karta-nazev" data-karta="${a.id}">
+      <header class="karta__hlava" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+        <div class="karta__uchyt" aria-hidden="true"></div>
+        <button type="button" class="karta__zavrit" data-akce="zavrit-kartu" aria-label="Zavřít detail">✕</button>
+        <h1 class="karta__nazev" id="karta-nazev">${cz(a.nazev)}</h1>
+        <p class="karta__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
+          datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
+        },</span> <span>${cas(datum)}</span></time></p>
+        ${a.misto ? `<p class="karta__misto">${cz(a.misto)}</p>` : ''}
+        ${tlacitkaOdpovedi(a, true)}
+      </header>
+      <div class="karta__telo">
         ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
         ${prehledLidi(a)}
         ${chat(a)}
-      </div>
-      <div class="bok">
         <section class="sekce">
-          <div class="sekce--akce">
+          <h2 class="nadpis">Fotky z${NB}akce</h2>
+          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
+          <div class="sekce--akce karta__tlacitka">
+            <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz na fotky</a>
             <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
             ${jeSpravce() ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
           </div>
           <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
         </section>
-        <section class="sekce">
-          <div class="sekce__hlava">
-            <h2 class="nadpis">Fotky z${NB}akce</h2>
-            <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz</a>
-          </div>
-          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
-        </section>
       </div>
-    </main>
-    ${navigace('akce')}`;
+    </section>`;
 }
 
 function obrazovkaFormularAkce(id) {
@@ -737,14 +744,33 @@ function render() {
   else if (!stav.ja) html = obrazovkaPripojeni();
   else if (casti[0] === 'akce' && casti[1] === 'nova') html = obrazovkaFormularAkce(null);
   else if (casti[0] === 'akce' && casti[2] === 'upravit') html = obrazovkaFormularAkce(casti[1]);
-  else if (casti[0] === 'akce' && casti[1]) html = obrazovkaAkce(casti[1]);
+  else if (casti[0] === 'akce' && casti[1]) html = kartaAkce(casti[1]);
   else if (casti[0] === 'fotky' && casti[1] === 'nove') html = obrazovkaFormularFotek();
   else if (casti[0] === 'fotky') html = obrazovkaFotky();
   else if (casti[0] === 'hry') html = obrazovkaHry();
   else if (casti[0] === 'rodina' || casti[0] === 'profil') html = obrazovkaRodina();
   else html = obrazovkaDomu();
 
+  const staraKarta = app.querySelector('.karta');
+  const stary = staraKarta && {
+    id: staraKarta.dataset.karta,
+    scroll: staraKarta.querySelector('.karta__telo').scrollTop,
+    zprava: staraKarta.querySelector('#chat textarea')?.value ?? '',
+  };
   app.innerHTML = html;
+  const karta = app.querySelector('.karta');
+  document.documentElement.classList.toggle('karta-otevrena', Boolean(karta));
+  if (karta) {
+    if (stary?.id === karta.dataset.karta) {
+      karta.classList.add('karta--stoji');
+      app.querySelector('.karta-zavoj')?.classList.add('karta--stoji');
+      karta.querySelector('.karta__telo').scrollTop = stary.scroll;
+      const pole = karta.querySelector('#chat textarea');
+      if (pole && stary.zprava) pole.value = stary.zprava;
+    } else {
+      karta.querySelector('.karta__zavrit').focus({ preventScroll: true });
+    }
+  }
   const akcePozadi = app.querySelector('.plakat')?.style.getPropertyValue('--pozadi');
   document.querySelector('meta[name="theme-color"]').setAttribute('content', akcePozadi || '#FFFFFF');
   if (akcePozadi) document.documentElement.style.setProperty('--plocha', akcePozadi);
@@ -760,11 +786,80 @@ async function nactiKod() {
 }
 
 let posledniCesta = location.hash;
+let kartaZAplikace = false; // kartu jsme otevřeli klepnutím v aplikaci, zavřít jde krokem zpět
+const jeKarta = (h) => /^#\/akce\/[^/?]+$/.test(h.split('?')[0]) && !/^#\/akce\/nova/.test(h);
 window.addEventListener('hashchange', () => {
   stav.chyba = null;
+  const zKarty = jeKarta(posledniCesta);
+  const doKarty = jeKarta(location.hash);
+  if (doKarty && !zKarty) kartaZAplikace = true;
+  if (!doKarty) kartaZAplikace = false;
   render();
-  if (location.hash.split('?')[0] !== posledniCesta.split('?')[0]) window.scrollTo(0, 0);
+  if (!zKarty && !doKarty && location.hash.split('?')[0] !== posledniCesta.split('?')[0]) window.scrollTo(0, 0);
   posledniCesta = location.hash;
+});
+
+function zavritKartu() {
+  const karta = app.querySelector('.karta');
+  if (!karta || karta.classList.contains('karta--odjizdi')) return;
+  const hotovo = () => (kartaZAplikace ? history.back() : (location.hash = '#/'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return hotovo();
+  karta.classList.add('karta--odjizdi');
+  app.querySelector('.karta-zavoj')?.classList.add('karta--odjizdi');
+  setTimeout(hotovo, 220);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && app.querySelector('.karta')) zavritKartu();
+});
+
+// tažení karty dolů zavře kartu (jen když je obsah karty odscrollovaný nahoru)
+let tah = null;
+app.addEventListener(
+  'touchstart',
+  (e) => {
+    const karta = e.target.closest('.karta');
+    if (!karta || e.touches.length !== 1) return;
+    const telo = karta.querySelector('.karta__telo');
+    if (e.target.closest('textarea, input')) return;
+    const vHlave = e.target.closest('.karta__hlava');
+    if (!vHlave && telo.scrollTop > 0) return;
+    tah = { karta, y0: e.touches[0].clientY, t0: Date.now(), dy: 0, aktivni: false };
+  },
+  { passive: true }
+);
+app.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!tah) return;
+    const dy = e.touches[0].clientY - tah.y0;
+    if (!tah.aktivni) {
+      if (dy < 6) {
+        if (dy < -6) tah = null; // táhne nahoru, nechat scrollovat
+        return;
+      }
+      tah.aktivni = true;
+      tah.karta.classList.add('karta--tazena');
+    }
+    e.preventDefault();
+    tah.dy = Math.max(0, dy);
+    tah.karta.style.transform = `translateY(${tah.dy}px)`;
+  },
+  { passive: false }
+);
+app.addEventListener('touchend', () => {
+  if (!tah) return;
+  const { karta, dy, t0, aktivni } = tah;
+  tah = null;
+  if (!aktivni) return;
+  karta.classList.remove('karta--tazena');
+  const rychlost = dy / Math.max(1, Date.now() - t0);
+  if (dy > 120 || (dy > 40 && rychlost > 0.6)) {
+    karta.style.transform = '';
+    zavritKartu();
+  } else {
+    karta.style.transform = '';
+  }
 });
 
 /* ---------- akce uživatele ---------- */
@@ -871,6 +966,11 @@ app.addEventListener('click', async (ev) => {
     toast('Akce smazaná.');
     location.hash = '#/';
     await obnov();
+    return;
+  }
+
+  if (akce === 'zavrit-kartu') {
+    zavritKartu();
     return;
   }
 
@@ -986,7 +1086,11 @@ app.addEventListener('submit', async (ev) => {
       const { data, error } = await sb.from('rodina_zpravy').insert({ akce_id: form.dataset.id, user_id: stav.ja.user_id, text }).select().single();
       if (error) throw error;
       stav.zpravy = [...stav.zpravy, data];
+      form.reset();
       render();
+      const telo = app.querySelector('.karta__telo');
+      const posledni = app.querySelector('.chat__zpravy li:last-child');
+      if (telo && posledni) telo.scrollTop += posledni.getBoundingClientRect().bottom - telo.getBoundingClientRect().bottom + 24;
       app.querySelector('#chat .chat__form textarea')?.focus({ preventScroll: true });
       return;
     } else if (typ === 'fotky') {

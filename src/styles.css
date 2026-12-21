@@ -384,6 +384,143 @@ textarea {
   min-height: 52px;
 }
 
+/* ---------- karta s detailem akce ----------
+   Mobil: vyjede zespodu přes rozostřenou úvodní stránku, zavře se tažením
+   dolů, klepnutím vedle nebo křížkem. Počítač: karta uprostřed. */
+
+html.karta-otevrena,
+html.karta-otevrena body {
+  overflow: hidden;
+}
+.karta-zavoj {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: zavoj-dovnitr 0.25s ease both;
+}
+.karta {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 50;
+  max-height: calc(100svh - max(2.5rem, env(safe-area-inset-top) + 1rem));
+  display: flex;
+  flex-direction: column;
+  background: var(--papir);
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.25);
+  animation: karta-dovnitr 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.karta--stoji {
+  animation: none;
+}
+.karta--tazena {
+  transition: none;
+}
+.karta.karta--odjizdi {
+  animation: karta-pryc 0.22s ease-in both;
+}
+.karta-zavoj.karta--odjizdi {
+  animation: zavoj-pryc 0.22s ease-in both;
+}
+@keyframes karta-dovnitr {
+  from { transform: translateY(100%); }
+}
+@keyframes karta-pryc {
+  to { transform: translateY(100%); }
+}
+@keyframes zavoj-dovnitr {
+  from { opacity: 0; }
+}
+@keyframes zavoj-pryc {
+  to { opacity: 0; }
+}
+.karta__hlava {
+  position: relative;
+  flex: none;
+  background: var(--pozadi);
+  color: var(--inkoust);
+  padding: var(--m3) var(--okraj) var(--m3);
+  touch-action: none;
+}
+.karta__uchyt {
+  position: absolute;
+  top: 0.55rem;
+  left: 50%;
+  width: 2.75rem;
+  height: 5px;
+  margin-left: -1.375rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.karta__zavrit {
+  position: absolute;
+  top: var(--m1);
+  right: var(--m1);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--inkoust) 18%, transparent);
+  color: var(--inkoust);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.karta__nazev {
+  font-family: var(--titul);
+  font-weight: 900;
+  font-size: clamp(3.5rem, 15vw, 5.5rem);
+  line-height: 0.88;
+  margin: var(--m2) 3rem 0 0;
+  text-wrap: balance;
+}
+.karta__kdy {
+  margin: var(--m1) 0 0;
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.karta__kdy span {
+  white-space: nowrap;
+}
+.karta__misto {
+  margin: var(--m1) 0 0;
+  font-weight: 600;
+}
+.karta__hlava .rsvp--velka {
+  margin-top: var(--m3);
+}
+.karta__telo {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--m4) var(--okraj) calc(var(--m4) + env(safe-area-inset-bottom));
+}
+.karta__telo > .sekce:first-child {
+  margin-top: 0;
+}
+.karta .nadpis {
+  font-size: 2.75rem;
+}
+.karta__tlacitka {
+  margin-top: var(--m3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .karta,
+  .karta-zavoj {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* ---------- stránka ---------- */
 
 .stranka {
@@ -744,6 +881,18 @@ textarea {
   border-radius: 12px;
   background: var(--papir);
 }
+.pole input[type='date'],
+.pole input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  max-width: 100%;
+  text-align: left;
+}
+.pole input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
 .pole textarea {
   resize: vertical;
   line-height: 1.45;
@@ -972,7 +1121,7 @@ html:has(.vstup) {
   font-weight: 700;
   width: max-content;
   max-width: calc(100vw - 2rem);
-  z-index: 20;
+  z-index: 60;
   transition:
     opacity 0.2s ease,
     transform 0.2s ease;
@@ -1085,6 +1234,42 @@ html:has(.vstup) {
   }
   .rsvp--velka .rsvp__tl {
     min-height: 1.9em;
+  }
+  .karta {
+    inset: 50% auto auto 50%;
+    width: min(56rem, calc(100vw - 4rem));
+    max-height: calc(100svh - 4rem);
+    border-radius: 24px;
+    transform: translate(-50%, -50%);
+    animation-name: karta-dovnitr-pc;
+  }
+  .karta.karta--odjizdi {
+    animation-name: karta-pryc-pc;
+  }
+  @keyframes karta-dovnitr-pc {
+    from { opacity: 0; transform: translate(-50%, -46%) scale(0.98); }
+  }
+  @keyframes karta-pryc-pc {
+    to { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+  }
+  .karta__uchyt {
+    display: none;
+  }
+  .karta__hlava {
+    padding: var(--m4) var(--m4) var(--m3);
+  }
+  .karta__nazev {
+    font-size: clamp(5rem, 7vw, 8rem);
+    margin-top: 0;
+  }
+  .karta__kdy {
+    font-size: 2.4rem;
+  }
+  .karta__hlava .rsvp--velka {
+    max-width: 30rem;
+  }
+  .karta__telo {
+    padding: var(--m4);
   }
   /* v detailu stačí nižší plakát, ať jsou hned vidět lidi a chat */
   .plakat--detail {
