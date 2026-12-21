@@ -620,7 +620,8 @@ function obrazovkaFormularAkce(id) {
             </section>`
           : ''
       }
-    </main>`;
+    </main>
+    ${navigace('akce')}`;
 }
 
 function obrazovkaFotky() {
@@ -665,7 +666,8 @@ function obrazovkaFormularFotek() {
           <a class="tl tl--obrys" href="${predvybrana ? `#/akce/${predvybrana}` : '#/fotky'}">Zpět</a>
         </div>
       </form>
-    </main>`;
+    </main>
+    ${navigace('fotky')}`;
 }
 
 // Rodina a můj profil: otevírá se kliknutím na vlastní jméno vpravo nahoře

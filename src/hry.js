@@ -336,7 +336,8 @@ export function obrazovkaNovaHra(druh) {
             <a class="tl tl--obrys" href="#/hry">Zpět</a>
           </div>
         </form>
-      </main>`;
+      </main>
+      ${c.navigace('hry')}`;
   }
   return `
     ${c.horniLista(false, 'hry')}
@@ -371,7 +372,8 @@ export function obrazovkaNovaHra(druh) {
           <a class="tl tl--obrys" href="#/hry">Zpět</a>
         </div>
       </form>
-    </main>`;
+    </main>
+    ${c.navigace('hry')}`;
 }
 
 export function obrazovkaHra(id) {
