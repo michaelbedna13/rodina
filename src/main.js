@@ -509,7 +509,7 @@ function kartaAkce(id) {
   return `
     <div class="pod-kartou" inert>${obrazovkaDomu()}</div>
     <div class="karta-zavoj" data-akce="zavrit-kartu" aria-hidden="true"></div>
-    <section class="karta" role="dialog" aria-modal="true" aria-labelledby="karta-nazev" data-karta="${a.id}" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+    <section class="karta" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="karta-nazev" data-karta="${a.id}" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
       <header class="karta__hlava">
         <div class="karta__uchyt" aria-hidden="true"></div>
         <button type="button" class="karta__zavrit" data-akce="zavrit-kartu" aria-label="Zavřít detail">✕</button>
@@ -766,7 +766,8 @@ function render() {
       const pole = karta.querySelector('.karta__psani textarea');
       if (pole && stary.zprava) pole.value = stary.zprava;
     } else {
-      karta.querySelector('.karta__zavrit').focus({ preventScroll: true });
+      // fokus na kartu samotnou: čtečka ji ohlásí a na tlačítku se neukáže rámeček
+      karta.focus({ preventScroll: true });
     }
   }
   const akcePozadi = app.querySelector('.plakat')?.style.getPropertyValue('--pozadi');

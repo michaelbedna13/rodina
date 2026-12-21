@@ -56,7 +56,15 @@ html {
   display: flex;
   flex-direction: column;
 }
-#app > main.stranka {
+/* pod otevřenou kartou je stejná úvodní stránka, i s bílým pozadím pod plakátem,
+   aby po zavření karty nic nepobliklo */
+.pod-kartou {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+#app > main.stranka,
+.pod-kartou > main.stranka {
   flex: 1;
   width: 100%;
   background: var(--papir);
@@ -506,6 +514,9 @@ html.karta-otevrena body {
   animation: karta-dovnitr 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+.karta:focus {
+  outline: none;
 }
 .karta--stoji {
   animation: none;
