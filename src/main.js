@@ -177,33 +177,38 @@ function seznamJmen(ids) {
 function prehledLidi(a) {
   const lide = pozvani(a);
   const od = odpovediAkce(a.id);
-  const odpoved = (uid) => od.find((o) => o.user_id === uid)?.odpoved;
-  const skupiny = [
-    { trida: 'ano', nadpis: ['Přijde', 'Přijdou', 'Přijde'], lide: lide.filter((c) => odpoved(c.user_id) === 'ano') },
-    { trida: 'ne', nadpis: ['Nemůže', 'Nemůžou', 'Nemůže'], lide: lide.filter((c) => odpoved(c.user_id) === 'ne') },
-    { trida: 'nic', nadpis: ['Bez odpovědi', 'Bez odpovědi', 'Bez odpovědi'], lide: lide.filter((c) => !odpoved(c.user_id)) },
-  ];
+  const odpoved = (uid) => od.find((o) => o.user_id === uid)?.odpoved ?? 'nic';
+  const poradi = { ano: 0, nic: 1, ne: 2 };
+  const serazeni = [...lide].sort((x, y) => poradi[odpoved(x.user_id)] - poradi[odpoved(y.user_id)] || x.jmeno.localeCompare(y.jmeno, 'cs'));
+  const pocet = { ano: 0, ne: 0, nic: 0 };
+  for (const c of lide) pocet[odpoved(c.user_id)]++;
+  const STAV = { ano: '✓ Přijde', ne: '✕ Nemůže', nic: 'Zatím nic' };
+  const legenda = [
+    pocet.ano ? `${pocet.ano} ${sklon(pocet.ano, 'přijde', 'přijdou', 'přijde')}` : '',
+    pocet.ne ? `${pocet.ne} ${sklon(pocet.ne, 'nemůže', 'nemůžou', 'nemůže')}` : '',
+    pocet.nic ? `${pocet.nic} bez odpovědi` : '',
+  ].filter(Boolean);
   return `
-    <section class="sekce">
-      <h2 class="nadpis">Kdo přijde</h2>
-      <p class="drobne">${a.pro_vsechny !== false ? 'Pozvaná je celá rodina' : 'Jen pro pozvané'}, ${lide.length} ${sklon(lide.length, 'člověk', 'lidé', 'lidí')}.</p>
-      <div class="lide">
-        ${skupiny
-          .map(
-            (g) => `
-          <div class="lide__skupina lide--${g.trida}">
-            <p class="lide__hlava"><span class="lide__pocet">${g.lide.length}</span> ${sklon(g.lide.length, ...g.nadpis)}</p>
-            ${
-              g.lide.length
-                ? `<ul class="lide__jmena">${g.lide
-                    .map((c) => `<li${c.user_id === stav.ja.user_id ? ' class="ja"' : ''}>${esc(c.jmeno)}</li>`)
-                    .join('')}</ul>`
-                : '<p class="lide__nikdo">nikdo</p>'
-            }
-          </div>`
-          )
-          .join('')}
+    <section class="sekce lide">
+      <div class="lide__souhrn">
+        <h2 class="nadpis">Kdo přijde</h2>
+        <p class="lide__cislo"><b>${pocet.ano}</b> z${NB}${lide.length}</p>
       </div>
+      <div class="lide__pruh" role="img" aria-label="${legenda.join(', ')}">
+        ${['ano', 'nic', 'ne'].map((k) => (pocet[k] ? `<span class="lide__dil lide__dil--${k}" style="flex:${pocet[k]}"></span>` : '')).join('')}
+      </div>
+      <p class="lide__legenda">${legenda.join(', ')}${a.pro_vsechny === false ? '. Jen pro pozvané.' : ''}</p>
+      <ul class="lide__seznam">
+        ${serazeni
+          .map((c) => {
+            const o = odpoved(c.user_id);
+            return `<li class="clovek clovek--${o}">
+              <span class="clovek__jmeno">${esc(c.jmeno)}${c.user_id === stav.ja.user_id ? ' <small>ty</small>' : ''}</span>
+              <span class="clovek__stav">${STAV[o]}</span>
+            </li>`;
+          })
+          .join('')}
+      </ul>
     </section>`;
 }
 
@@ -488,8 +493,8 @@ function kartaAkce(id) {
   return `
     <div class="pod-kartou" inert>${obrazovkaDomu()}</div>
     <div class="karta-zavoj" data-akce="zavrit-kartu" aria-hidden="true"></div>
-    <section class="karta" role="dialog" aria-modal="true" aria-labelledby="karta-nazev" data-karta="${a.id}">
-      <header class="karta__hlava" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+    <section class="karta" role="dialog" aria-modal="true" aria-labelledby="karta-nazev" data-karta="${a.id}" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+      <header class="karta__hlava">
         <div class="karta__uchyt" aria-hidden="true"></div>
         <button type="button" class="karta__zavrit" data-akce="zavrit-kartu" aria-label="Zavřít detail">✕</button>
         <h1 class="karta__nazev" id="karta-nazev">${cz(a.nazev)}</h1>
