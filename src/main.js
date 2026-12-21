@@ -85,7 +85,7 @@ function chybaCesky(e) {
   if (m.includes('email not confirmed')) return `E-mail ještě není potvrzený. V${NB}doručené poště najdeš odkaz na potvrzení.`;
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Registrace je zatím vypnutá. Napiš správci rodiny, ať ti pošle pozvánku.';
   if (m.includes('password should be')) return 'Heslo musí mít aspoň 6 znaků.';
-  if (m.includes('kód rodiny nesedí')) return 'Kód rodiny nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.';
+  if (m.includes('kód rodiny nesedí')) return 'Kód webu nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.';
   if (m.includes('rate limit')) return 'Moc pokusů za sebou. Zkus to znovu za pár minut.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
   return e?.message ?? 'Něco se nepovedlo. Zkus to znovu.';
@@ -388,7 +388,7 @@ function obrazovkaPrihlaseni(rezim = 'prihlasit') {
       <h1 class="vstup__nadpis">${nadpis}</h1>
       <p class="vstup__uvod">${
         registrace
-          ? `Účet si zakládá každý sám. Kód rodiny ti pošle někdo z${NB}nás.`
+          ? `Účet si zakládá každý sám. Kód webu ti pošle někdo z${NB}nás.`
           : zapomenute
             ? `Pošleme ti e-mail s${NB}odkazem, přes který si nastavíš nové heslo.`
             : `Rodinné akce, kdo přijde a${NB}odkazy na fotky.`
@@ -396,7 +396,7 @@ function obrazovkaPrihlaseni(rezim = 'prihlasit') {
       <form class="formular" data-form="${rezim}" novalidate>
         ${
           registrace
-            ? `<label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" autocomplete="given-name" placeholder="třeba Babi" /></label>`
+            ? `<label class="pole"><span>Přezdívka, pod kterou tě rodina uvidí</span><input name="jmeno" required maxlength="40" autocomplete="nickname" placeholder="třeba Babi" /></label>`
             : ''
         }
         <label class="pole"><span>E-mail</span><input name="email" type="email" required autocomplete="email" inputmode="email" /></label>
@@ -407,7 +407,12 @@ function obrazovkaPrihlaseni(rezim = 'prihlasit') {
         }
         ${
           registrace
-            ? `<label class="pole"><span>Kód rodiny</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(kodZOdkazu)}" /></label>`
+            ? `<label class="pole"><span>Heslo znovu</span><input name="heslo2" type="password" required minlength="6" autocomplete="new-password" /></label>`
+            : ''
+        }
+        ${
+          registrace
+            ? `<label class="pole"><span>Kód webu</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(kodZOdkazu)}" /></label>`
             : ''
         }
         ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
@@ -431,8 +436,8 @@ function obrazovkaPripojeni() {
       <h1 class="vstup__nadpis">Ještě kód</h1>
       <p class="vstup__uvod">Jsi přihlášený(á), ale ještě nejsi v${NB}rodině. Zadej kód, který ti někdo z${NB}nás poslal.</p>
       <form class="formular" data-form="pripojit">
-        <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(cekajici?.jmeno ?? stav.session.user.user_metadata?.jmeno ?? '')}" /></label>
-        <label class="pole"><span>Kód rodiny</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(cekajici?.kod ?? new URLSearchParams(location.search).get('kod') ?? '')}" /></label>
+        <label class="pole"><span>Přezdívka, pod kterou tě rodina uvidí</span><input name="jmeno" required maxlength="40" value="${esc(cekajici?.jmeno ?? stav.session.user.user_metadata?.jmeno ?? '')}" /></label>
+        <label class="pole"><span>Kód webu</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(cekajici?.kod ?? new URLSearchParams(location.search).get('kod') ?? '')}" /></label>
         ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
         <button class="tl tl--plne" type="submit">Vstoupit</button>
       </form>
@@ -446,6 +451,7 @@ function obrazovkaNoveHeslo() {
       <h1 class="vstup__nadpis">Nové heslo</h1>
       <form class="formular" data-form="nove-heslo">
         <label class="pole"><span>Nové heslo, aspoň 6 znaků</span><input name="heslo" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <label class="pole"><span>Nové heslo znovu</span><input name="heslo2" type="password" required minlength="6" autocomplete="new-password" /></label>
         ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
         <button class="tl tl--plne" type="submit">Uložit heslo</button>
       </form>
@@ -685,7 +691,7 @@ function obrazovkaRodina() {
           <h2 class="nadpis">Můj profil</h2>
           <p class="drobne">Přihlášený(á) jako ${esc(stav.session.user.email)}</p>
           <form class="formular" data-form="profil">
-            <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(stav.ja.jmeno)}" /></label>
+            <label class="pole"><span>Přezdívka</span><input name="jmeno" required maxlength="40" value="${esc(stav.ja.jmeno)}" /></label>
             <label class="pole"><span>Narozeniny, ostatní uvidí den a${NB}měsíc</span><input name="narozeniny" type="date" value="${esc(stav.ja.narozeniny ?? '')}" /></label>
             ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
             <div class="formular__tlacitka">
@@ -696,10 +702,10 @@ function obrazovkaRodina() {
         </section>
         <section class="sekce pozvanka">
           <h2 class="nadpis">Pozvat dalšího</h2>
-          <p>Pošli odkaz na tenhle web a${NB}kód rodiny. Účet si pak každý založí sám.</p>
+          <p>Pošli odkaz na tenhle web a${NB}kód webu. Účet si pak každý založí sám.</p>
           ${
             stav.ja.je_spravce
-              ? `<p class="kod">Kód rodiny: <code data-kod>načítám…</code></p>
+              ? `<p class="kod">Kód webu: <code data-kod>načítám…</code></p>
                  <div class="sekce--akce">
                    <button type="button" class="tl tl--plne" data-akce="sdilet">Poslat pozvánku</button>
                  </div>
@@ -979,7 +985,7 @@ app.addEventListener('click', async (ev) => {
   if (akce === 'sdilet') {
     const kod = app.querySelector('[data-kod]')?.textContent ?? '';
     const odkaz = `${location.origin}${location.pathname}?kod=${encodeURIComponent(kod)}`;
-    const text = `Máme rodinný web s akcemi a fotkami. Založ si účet tady: ${odkaz} (kód rodiny: ${kod})`;
+    const text = `Máme rodinný web s akcemi a fotkami. Založ si účet tady: ${odkaz} (kód webu: ${kod})`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'Rodina', text });
@@ -1064,6 +1070,7 @@ app.addEventListener('submit', async (ev) => {
   stav.chyba = null;
 
   try {
+    if ((typ === 'registrace' || typ === 'nove-heslo') && d.heslo !== d.heslo2) throw new Error('Hesla se neshodují. Napiš obě stejně.');
     if (typ === 'prihlasit') {
       const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.heslo });
       if (error) throw error;
@@ -1174,12 +1181,23 @@ app.addEventListener('submit', async (ev) => {
       const { error } = await sb.rpc('rodina_zmenit_kod', { p_kod: d.kod });
       if (error) throw error;
       render();
-      toast('Kód rodiny změněný. Starý už neplatí.');
+      toast('Kód webu změněný. Starý už neplatí.');
       return;
     }
   } catch (e) {
     stav.chyba = chybaCesky(e);
+    // po chybě se formulář vykreslí znovu: vyplněné hodnoty se vrátí, ať se nic nepíše dvakrát
+    const vyplneno = [...form.elements].filter((el) => el.name && el.type !== 'submit').map((el) => [el.name, el.type, el.value, el.checked]);
     render();
+    const novy = app.querySelector(`form[data-form="${typ}"]`);
+    if (novy) {
+      for (const [jmeno, typPole, hodnota, zaskrtnuto] of vyplneno) {
+        const pole = [...novy.elements].find((el) => el.name === jmeno && (!['radio', 'checkbox'].includes(typPole) || el.value === hodnota));
+        if (!pole) continue;
+        if (['radio', 'checkbox'].includes(typPole)) pole.checked = zaskrtnuto;
+        else pole.value = hodnota;
+      }
+    }
     app.querySelector('.chyba')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   } finally {
