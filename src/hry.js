@@ -353,7 +353,7 @@ export function obrazovkaNovaHra(druh) {
         </fieldset>
         <label class="pole"><span>Hosté</span><input name="hoste" maxlength="160" placeholder="jména, čárkou" autocomplete="off" /></label>
         <fieldset class="pole">
-          <legend>Hra</legend>
+          <legend>Začíná se od</legend>
           <div class="volba">
             <label class="volba__moznost"><input type="radio" name="start" value="301" checked /> 301</label>
             <label class="volba__moznost"><input type="radio" name="start" value="501" /> 501</label>

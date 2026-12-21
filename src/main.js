@@ -314,6 +314,14 @@ function prazdnyPlakat() {
     </section>`;
 }
 
+// krátký stav do seznamu akcí: kolik lidí přijde a jestli i já
+function stavOdpovedi(ano, moje) {
+  const prijde = (n) => `${sklon(n, 'Přijde', 'Přijdou', 'Přijde')} ${n}`;
+  if (moje?.odpoved === 'ano') return ano === 1 ? 'Zatím jen ty' : `${prijde(ano)} i${NB}s${NB}tebou`;
+  if (moje?.odpoved === 'ne') return ano ? `${prijde(ano)}, ty nemůžeš` : 'Ty nemůžeš';
+  return ano ? prijde(ano) : 'Zatím nikdo nepotvrdil';
+}
+
 function radekAkce(a) {
   const d = druh(a.druh);
   const moje = mojeOdpoved(a.id);
@@ -327,11 +335,8 @@ function radekAkce(a) {
       <div class="akce__telo">
         <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
         <p class="akce__meta">${DNY[a.datum.getDay()]} ${cas(a.datum)}</p>
-        <p class="akce__meta">${ano ? `${sklon(ano, 'Přijde', 'Přijdou', 'Přijde')} ${ano}` : 'Zatím nikdo nepotvrdil'}${
-          moje ? `. Ty: <b>${moje.odpoved === 'ano' ? 'přijdeš' : 'nemůžeš'}</b>` : ''
-        }</p>
+        <p class="akce__meta">${stavOdpovedi(ano, moje)}${a.pro_vsechny === false ? `. Jen pro pozvané` : ''}</p>
         ${moje ? '' : tlacitkaOdpovedi(a)}
-        ${a.pro_vsechny === false ? '<p class="akce__meta">Jen pro pozvané</p>' : ''}
       </div>
     </li>`;
 }
@@ -835,7 +840,7 @@ app.addEventListener(
     const vHlave = e.target.closest('.karta__hlava');
     if (!vHlave && telo.scrollTop > 0) return;
     const y = e.touches[0].clientY;
-    tah = { karta, zavoj: app.querySelector('.karta-zavoj'), y0: y, y, t: e.timeStamp, v: 0, dy: 0, aktivni: false };
+    tah = { karta, telo, vHlave: !!vHlave, zavoj: app.querySelector('.karta-zavoj'), y0: y, y, t: e.timeStamp, v: 0, dy: 0, aktivni: false, snimek: 0 };
   },
   { passive: true }
 );
@@ -846,6 +851,9 @@ app.addEventListener(
     const y = e.touches[0].clientY;
     if (!tah.aktivni) {
       const posun = y - tah.y0;
+      // Safari by jinak hned začal obsah karty pružit a karta by se pak hýbala
+      // zároveň s ním: tah dolů zastavíme už od prvního pohybu
+      if (posun > 0 && (tah.vHlave || tah.telo.scrollTop <= 0)) e.preventDefault();
       if (posun < 8) {
         if (posun < -8) tah = null; // táhne nahoru, nechat scrollovat
         return;
@@ -855,7 +863,6 @@ app.addEventListener(
       tah.y0 = y;
       tah.vyska = tah.karta.offsetHeight;
       tah.karta.classList.add('karta--tazena', 'karta--stoji');
-      if (tah.zavoj) tah.zavoj.style.animation = 'none';
     }
     e.preventDefault();
     const dt = Math.max(1, e.timeStamp - tah.t);
@@ -863,26 +870,30 @@ app.addEventListener(
     tah.y = y;
     tah.t = e.timeStamp;
     tah.dy = Math.max(0, y - tah.y0);
-    tah.karta.style.transform = `translate3d(0, ${tah.dy}px, 0)`;
-    if (tah.zavoj) tah.zavoj.style.opacity = String(1 - Math.min(1, tah.dy / tah.vyska));
+    // zápis pozice jen jednou za snímek obrazovky
+    if (!tah.snimek) {
+      const t = tah;
+      t.snimek = requestAnimationFrame(() => {
+        t.snimek = 0;
+        t.karta.style.transform = `translate3d(0, ${t.dy}px, 0)`;
+      });
+    }
   },
   { passive: false }
 );
 function pustitKartu() {
   if (!tah) return;
-  const { karta, zavoj, dy, v, vyska, aktivni } = tah;
+  const { karta, zavoj, dy, v, vyska, aktivni, snimek } = tah;
   tah = null;
   if (!aktivni) return;
+  if (snimek) cancelAnimationFrame(snimek);
+  karta.style.transform = `translate3d(0, ${dy}px, 0)`;
   karta.classList.remove('karta--tazena');
   const zavrit = v > 0.45 || (dy > vyska * 0.3 && v > -0.1);
   if (!zavrit) {
     // zpátky nahoru s pružným dojezdem
     karta.style.transition = 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)';
     karta.style.transform = '';
-    if (zavoj) {
-      zavoj.style.transition = 'opacity 0.35s ease';
-      zavoj.style.opacity = '';
-    }
     return;
   }
   // dojezd: trvá tak dlouho, jak by trvala zbývající dráha rychlostí prstu (150 až 300 ms)
@@ -892,6 +903,7 @@ function pustitKartu() {
   karta.style.transition = `transform ${ms}ms cubic-bezier(0.25, 0.8, 0.4, 1)`;
   karta.style.transform = `translate3d(0, ${vyska + 20}px, 0)`;
   if (zavoj) {
+    zavoj.style.animation = 'none';
     zavoj.style.transition = `opacity ${ms}ms linear`;
     zavoj.style.opacity = '0';
   }
