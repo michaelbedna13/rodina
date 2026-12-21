@@ -396,7 +396,7 @@ function obrazovkaPrihlaseni(rezim = 'prihlasit') {
       <form class="formular" data-form="${rezim}" novalidate>
         ${
           registrace
-            ? `<label class="pole"><span>Přezdívka, pod kterou tě rodina uvidí</span><input name="jmeno" required maxlength="40" autocomplete="nickname" placeholder="třeba Babi" /></label>`
+            ? `<label class="pole"><span>Přezdívka, pod kterou tě uvidíme</span><input name="jmeno" required maxlength="40" autocomplete="nickname" /></label>`
             : ''
         }
         <label class="pole"><span>E-mail</span><input name="email" type="email" required autocomplete="email" inputmode="email" /></label>
@@ -436,7 +436,7 @@ function obrazovkaPripojeni() {
       <h1 class="vstup__nadpis">Ještě kód</h1>
       <p class="vstup__uvod">Jsi přihlášený(á), ale ještě nejsi v${NB}rodině. Zadej kód, který ti někdo z${NB}nás poslal.</p>
       <form class="formular" data-form="pripojit">
-        <label class="pole"><span>Přezdívka, pod kterou tě rodina uvidí</span><input name="jmeno" required maxlength="40" value="${esc(cekajici?.jmeno ?? stav.session.user.user_metadata?.jmeno ?? '')}" /></label>
+        <label class="pole"><span>Přezdívka, pod kterou tě uvidíme</span><input name="jmeno" required maxlength="40" value="${esc(cekajici?.jmeno ?? stav.session.user.user_metadata?.jmeno ?? '')}" /></label>
         <label class="pole"><span>Kód webu</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(cekajici?.kod ?? new URLSearchParams(location.search).get('kod') ?? '')}" /></label>
         ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
         <button class="tl tl--plne" type="submit">Vstoupit</button>
