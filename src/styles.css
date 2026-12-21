@@ -28,6 +28,14 @@
   --okraj: clamp(1.25rem, 5vw, 3rem);
   --sirka: 46rem;
   --nav: 4.25rem;
+  /* řada mezer */
+  --m1: 0.5rem;
+  --m2: 1rem;
+  --m3: 1.5rem;
+  --m4: 2.5rem;
+  --m5: 4rem;
+  /* druhá úroveň nadpisů (datum, tlačítka odpovědi) */
+  --titul-2: 2.25rem;
   color-scheme: light;
 }
 
@@ -104,67 +112,46 @@ textarea {
   align-items: center;
 }
 
-/* ---------- plakát akce ---------- */
+/* ---------- plakát akce ----------
+   pořadí: název (1. úroveň), kdy (2. úroveň, stejně velké jako tlačítka),
+   místo (text), odpověď, kdo přijde. Mezery jen z řady --m1 až --m5. */
 
 .plakat {
   background: var(--pozadi);
   color: var(--inkoust);
-  padding: 0 var(--okraj) 2.25rem;
-  min-height: 92svh;
-  display: flex;
-  flex-direction: column;
+  padding: 0 var(--okraj) var(--m4);
 }
 .plakat .lista {
   padding-top: max(1rem, env(safe-area-inset-top));
 }
 .plakat__obsah {
   width: 100%;
-  max-width: 60rem;
-  margin: auto 0 0;
-  padding-top: 2rem;
-}
-.plakat__druh {
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-  font-size: 1.125rem;
-}
-.plakat__kdy {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.15em;
-  font-family: var(--titul);
-  font-weight: 900;
-  line-height: 0.78;
-}
-.plakat__den {
-  font-size: clamp(11rem, 52vw, 26rem);
-  padding-top: 0.16em;
-  letter-spacing: -0.01em;
-  /* Thunder má velký horní prostor, stáhnout dolů */
-  margin-bottom: -0.04em;
-}
-.plakat__vedle {
-  display: flex;
-  flex-direction: column;
-  font-size: clamp(2.6rem, 11vw, 5.5rem);
-  font-weight: 700;
-  line-height: 0.9;
-  padding-bottom: 0.08em;
+  padding-top: var(--m4);
 }
 .plakat__nazev {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: clamp(4.25rem, 21vw, 11rem);
-  line-height: 0.86;
-  margin: 0.5rem 0 0;
+  font-size: clamp(4.5rem, 21vw, 6.5rem);
+  line-height: 0.88;
+  margin: 0;
   text-wrap: balance;
 }
 .plakat__nazev a {
   text-decoration: none;
 }
+.plakat__kdy {
+  margin: var(--m2) 0 0;
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: var(--titul-2);
+  line-height: 1;
+}
+.plakat__kdy span {
+  white-space: nowrap;
+}
 .plakat__misto {
-  margin: 0.75rem 0 0;
-  font-size: 1.25rem;
+  margin: var(--m1) 0 0;
+  font-size: 1.125rem;
   font-weight: 600;
   max-width: 34ch;
 }
@@ -172,16 +159,13 @@ textarea {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  margin-top: 0.5rem;
+  margin-top: var(--m1);
   font-weight: 700;
   text-underline-offset: 0.2em;
   text-decoration-thickness: 2px;
 }
-.plakat--prazdny {
-  min-height: 75svh;
-}
-.plakat--prazdny .plakat__nazev {
-  font-size: clamp(5rem, 30vw, 14rem);
+.plakat--prazdny .plakat__misto {
+  margin-top: var(--m2);
 }
 
 /* ---------- odpověď ---------- */
@@ -194,7 +178,7 @@ textarea {
   max-width: 34rem;
 }
 .rsvp--velka {
-  margin-top: 1.75rem;
+  margin-top: var(--m4);
 }
 .rsvp__tl {
   font-family: var(--titul);
@@ -219,8 +203,8 @@ textarea {
     transform 0.1s ease;
 }
 .rsvp--velka .rsvp__tl {
-  font-size: clamp(2.4rem, 10vw, 3.4rem);
-  min-height: 4.75rem;
+  font-size: var(--titul-2);
+  min-height: 4rem;
 }
 .rsvp__tl:active {
   transform: scale(0.97);
@@ -241,7 +225,7 @@ textarea {
 }
 
 .vzkaz {
-  margin-top: 1rem;
+  margin-top: var(--m2);
   max-width: 34rem;
 }
 .vzkaz__popis {
@@ -275,10 +259,10 @@ textarea {
 
 .kdo {
   list-style: none;
-  margin: 1.5rem 0 0;
+  margin: var(--m3) 0 0;
   padding: 0;
   display: grid;
-  gap: 0.6rem;
+  gap: var(--m1);
   max-width: 40rem;
 }
 .kdo__radek {
@@ -290,7 +274,7 @@ textarea {
 .kdo__pocet {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.4rem;
+  font-size: 2rem;
   line-height: 0.8;
 }
 .kdo--ne,
@@ -881,30 +865,27 @@ body:has(.vstup) {
     opacity: 1;
   }
 
-  /* plakát: vlevo kdy a co, vpravo odpověď */
+  /* plakát: vlevo co a kdy, vpravo odpověď */
+  :root {
+    --titul-2: 3rem;
+  }
   .plakat {
-    min-height: 0;
-    padding-bottom: 3.5rem;
+    padding-bottom: var(--m5);
   }
   .plakat__obsah {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
-    gap: 2rem clamp(2.5rem, 5vw, 6rem);
-    align-items: end;
+    gap: var(--m4) clamp(2.5rem, 5vw, 6rem);
+    align-items: start;
     max-width: var(--sirka);
-    padding-top: clamp(2.5rem, 7svh, 5rem);
-  }
-  .plakat__den {
-    font-size: clamp(10rem, min(26vw, 40svh), 22rem);
-  }
-  .plakat__vedle {
-    font-size: clamp(2.6rem, min(5.5vw, 8.5svh), 5rem);
+    padding-top: var(--m5);
   }
   .plakat__nazev {
-    font-size: clamp(4.5rem, min(8.5vw, 15svh), 10rem);
+    font-size: clamp(5.5rem, 8vw, 9rem);
   }
   .plakat__odpoved {
-    padding-bottom: 0.4rem;
+    /* tlačítka začínají na horní hraně písmen názvu */
+    padding-top: 0.6rem;
   }
   .plakat__odpoved .rsvp--velka {
     margin-top: 0;
@@ -915,9 +896,6 @@ body:has(.vstup) {
   }
   .plakat--prazdny .plakat__obsah {
     display: block;
-  }
-  .plakat--prazdny {
-    min-height: 0;
   }
 
   /* stránky pod plakátem */

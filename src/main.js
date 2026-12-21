@@ -218,17 +218,12 @@ function plakat(a, { detail = false } = {}) {
       ${horniLista(true, 'akce')}
       <div class="plakat__obsah">
        <div class="plakat__hlavni">
-        <p class="plakat__druh">${d.nazev}, ${zaKolik(datum)}</p>
-        <div class="plakat__kdy">
-          <span class="plakat__den">${datum.getDate()}.</span>
-          <span class="plakat__vedle">
-            <span>${MESICE[datum.getMonth()]}</span>
-            <span>${DNY[datum.getDay()]} ${cas(datum)}</span>
-          </span>
-        </div>
         <h1 class="plakat__nazev">${
           detail ? cz(a.nazev) : `<a href="#/akce/${a.id}">${cz(a.nazev)}</a>`
         }</h1>
+        <p class="plakat__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
+          datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
+        },</span> <span>${cas(datum)}</span></time></p>
         ${a.misto ? `<p class="plakat__misto">${cz(a.misto)}</p>` : ''}
        </div>
        <div class="plakat__odpoved">
