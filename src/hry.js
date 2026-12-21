@@ -206,36 +206,75 @@ function radekHry(hra) {
     </li>`;
 }
 
-function zebricek() {
-  const hotove = c.stav.hry.filter((h) => h.stav === 'hotovo');
+// žebříček zvlášť pro každou hru: odehrané hry, výhry a úspěšnost,
+// u šipek navíc průměr na nához. Počítají se jen dohrané hry a jen lidé s účtem.
+function hralClen(h, id) {
+  return h.hra === 'cornhole'
+    ? h.nastaveni.tymy.some((t) => t.hraci.some((x) => x.id === id))
+    : h.nastaveni.hraci.some((x) => x.id === id);
+}
+function prumerSipek(hry, id) {
+  let body = 0;
+  let nahozu = 0;
+  for (const h of hry) {
+    const i = h.nastaveni.hraci.findIndex((x) => x.id === id);
+    if (i < 0) continue;
+    for (const k of h.kola) {
+      if (k.hrac !== i) continue;
+      nahozu += 1;
+      if (!k.bust) body += k.body;
+    }
+  }
+  return nahozu ? Math.round(body / nahozu) : null;
+}
+function tabulkaHry(druh) {
+  const hotove = c.stav.hry.filter((h) => h.stav === 'hotovo' && h.hra === druh);
   const radky = c.stav.clenove
     .map((clen) => {
-      const hral = (h) =>
-        h.hra === 'cornhole'
-          ? h.nastaveni.tymy.some((t) => t.hraci.some((x) => x.id === clen.user_id))
-          : h.nastaveni.hraci.some((x) => x.id === clen.user_id);
-      const moje = hotove.filter(hral);
-      const vyhry = (druh) => moje.filter((h) => h.hra === druh && h.vitezove.includes(clen.user_id)).length;
-      return { jmeno: clen.jmeno, ja: clen.user_id === c.stav.ja.user_id, hry: moje.length, cornhole: vyhry('cornhole'), sipky: vyhry('sipky') };
+      const moje = hotove.filter((h) => hralClen(h, clen.user_id));
+      const vyhry = moje.filter((h) => h.vitezove.includes(clen.user_id)).length;
+      return {
+        jmeno: clen.jmeno,
+        ja: clen.user_id === c.stav.ja.user_id,
+        hry: moje.length,
+        vyhry,
+        procenta: moje.length ? Math.round((vyhry / moje.length) * 100) : 0,
+        prumer: druh === 'sipky' ? prumerSipek(moje, clen.user_id) : null,
+      };
     })
     .filter((r) => r.hry)
-    .sort((a, b) => b.cornhole + b.sipky - (a.cornhole + a.sipky) || b.hry - a.hry);
-  if (!radky.length) return `<p class="prazdno">Až dohrajete první hru, uvidíte tady, kdo vyhrává nejčastěji.</p>`;
+    // víc výher je výš, při shodě lepší úspěšnost, pak méně odehraných her
+    .sort((a, b) => b.vyhry - a.vyhry || b.procenta - a.procenta || a.hry - b.hry);
+  const nadpis = `<h3 class="zebricek__hra">${NAZVY[druh]}</h3>`;
+  if (!radky.length) return `${nadpis}<p class="prazdno">Zatím žádná dohraná hra.</p>`;
+  const sipky = druh === 'sipky';
   return `
+    ${nadpis}
     <table class="zebricek">
-      <thead><tr><th scope="col">Kdo</th><th scope="col">Cornhole</th><th scope="col">Šipky</th><th scope="col">Her</th></tr></thead>
+      <thead><tr>
+        <th scope="col">Kdo</th><th scope="col">Her</th><th scope="col">Výher</th><th scope="col">Úspěšnost</th>${
+          sipky ? '<th scope="col"><abbr title="Průměr bodů na jeden nához (3 šipky)">Průměr</abbr></th>' : ''
+        }
+      </tr></thead>
       <tbody>
         ${radky
           .map(
             (r, i) => `<tr${r.ja ? ' class="ja"' : ''}>
           <th scope="row"><span class="zebricek__poradi">${i + 1}.</span> <span class="zebricek__jmeno">${c.esc(r.jmeno)}</span></th>
-          <td>${r.cornhole}</td><td>${r.sipky}</td><td class="zebricek__her">${r.hry}</td>
+          <td class="zebricek__vedlejsi">${r.hry}</td><td>${r.vyhry}</td><td class="zebricek__vedlejsi">${r.procenta}${NB}%</td>${
+            sipky ? `<td class="zebricek__vedlejsi">${r.prumer ?? '–'}</td>` : ''
+          }
         </tr>`
           )
           .join('')}
       </tbody>
-    </table>
-    <p class="drobne">Výhry, hosté se nepočítají.</p>`;
+    </table>`;
+}
+
+function zebricek() {
+  if (!c.stav.hry.some((h) => h.stav === 'hotovo')) return `<p class="prazdno">Až dohrajete první hru, uvidíte tady, kdo vyhrává nejčastěji.</p>`;
+  return `${tabulkaHry('cornhole')}${tabulkaHry('sipky')}
+    <p class="drobne">Počítají se dohrané hry. Hosté bez účtu se nepočítají.</p>`;
 }
 
 export function obrazovkaHry() {

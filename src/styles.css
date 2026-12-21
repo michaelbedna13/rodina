@@ -990,7 +990,7 @@ html.karta-otevrena body {
 }
 .zebricek {
   width: 100%;
-  margin-top: var(--m2);
+  margin-top: var(--m1);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -1019,8 +1019,21 @@ html.karta-otevrena body {
   color: var(--seda);
   margin-right: 0.3rem;
 }
-.zebricek__her {
+.zebricek__vedlejsi {
   color: var(--seda);
+}
+.zebricek__hra {
+  margin: var(--m4) 0 0;
+  font-family: var(--titul);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 0.92;
+}
+.zebricek__hra:first-of-type {
+  margin-top: var(--m3);
+}
+.zebricek abbr {
+  text-decoration: none;
 }
 .zebricek tr.ja .zebricek__jmeno {
   text-decoration: underline;
