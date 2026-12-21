@@ -232,7 +232,10 @@ function chat(a) {
                 const moje = z.user_id === stav.ja.user_id;
                 const pred = zpravy[i - 1];
                 // navazující zpráva od stejného člověka do 10 minut: bez jména a obrázku
-                const navazuje = pred && pred.user_id === z.user_id && new Date(z.vytvoreno) - new Date(pred.vytvoreno) < 600000;
+                const skupina = (a, b) => a && b && a.user_id === b.user_id && new Date(b.vytvoreno) - new Date(a.vytvoreno) < 600000;
+                const navazuje = skupina(pred, z);
+                // čas jen pod poslední zprávou ze skupiny, ať není pod každou bublinou
+                const pokracuje = skupina(z, zpravy[i + 1]);
                 const kdo = jmeno(z.user_id);
                 return `
               <li class="zprava ${moje ? 'zprava--moje' : ''} ${navazuje ? 'zprava--navazuje' : ''}">
@@ -240,9 +243,13 @@ function chat(a) {
                 <div class="zprava__obsah">
                   ${moje || navazuje ? '' : `<p class="zprava__kdo">${esc(kdo)}</p>`}
                   <p class="zprava__bublina">${esc(z.text).replace(/\n/g, '<br>')}</p>
-                  <p class="zprava__cas"><time datetime="${z.vytvoreno}">${kdy(z.vytvoreno)}</time>${
-                    moje ? ` <button type="button" class="zprava__smazat" data-akce="smazat-zpravu" data-id="${z.id}">Smazat</button>` : ''
-                  }</p>
+                  ${
+                    pokracuje && !moje
+                      ? ''
+                      : `<p class="zprava__cas">${pokracuje ? '' : `<time datetime="${z.vytvoreno}">${kdy(z.vytvoreno)}</time> `}${
+                          moje ? `<button type="button" class="zprava__smazat" data-akce="smazat-zpravu" data-id="${z.id}">Smazat</button>` : ''
+                        }</p>`
+                  }
                 </div>
               </li>`;
               })
@@ -764,6 +771,7 @@ function render() {
   app.innerHTML = html;
   const karta = app.querySelector('.karta');
   document.documentElement.classList.toggle('karta-otevrena', Boolean(karta));
+  zamkniStranku(Boolean(karta));
   if (karta) {
     if (stary?.id === karta.dataset.karta) {
       karta.classList.add('karta--stoji');
@@ -783,6 +791,23 @@ function render() {
 
   if (app.querySelector('[data-kod]')) nactiKod();
   hlidejHru(stav.ja && casti[0] === 'hry' && casti[1] === 'hra' ? casti[2] : null);
+}
+
+// iPhone po otevření klávesnice v kartě posunul stránku pod kartou a další
+// tahy prstem pak hýbaly pozadím. Stránka pod kartou se proto přišpendlí
+// a po zavření karty se vrátí na stejné místo.
+let zamcenoNa = null;
+function zamkniStranku(zamknout) {
+  const b = document.body.style;
+  if (zamknout && zamcenoNa === null) {
+    zamcenoNa = window.scrollY;
+    Object.assign(b, { position: 'fixed', top: `-${zamcenoNa}px`, left: '0', right: '0' });
+  } else if (!zamknout && zamcenoNa !== null) {
+    const y = zamcenoNa;
+    zamcenoNa = null;
+    Object.assign(b, { position: '', top: '', left: '', right: '' });
+    window.scrollTo(0, y);
+  }
 }
 
 async function nactiKod() {
@@ -1014,8 +1039,6 @@ app.addEventListener('click', async (ev) => {
       stav.odpovedi = stav.odpovedi.filter((o) => o !== nova).concat(puvodni ? [puvodni] : []);
       render();
       toast(`Odpověď se neuložila. ${chybaCesky(error)}`, 'chyba');
-    } else {
-      toast(hodnota === 'ano' ? 'Uloženo: přijdeš.' : 'Uloženo: nemůžeš.');
     }
     return;
   }
