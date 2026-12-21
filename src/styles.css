@@ -246,6 +246,85 @@ textarea {
   }
 }
 
+/* hlasování o termínu: každý termín je jedno tlačítko přes celou šířku */
+.rsvp--terminy {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rsvp--terminy.rsvp--velka .rsvp__tl {
+  font-size: 2rem;
+  min-height: 3.5rem;
+}
+.hlasovani__seznam {
+  list-style: none;
+  margin: var(--m3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--m4);
+}
+.termin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: var(--m2);
+}
+.termin p {
+  margin: 0;
+}
+.termin__kdy {
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.termin__pocet {
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.termin__pocet b {
+  font-weight: 900;
+  font-size: 1.9rem;
+}
+.termin :is(.termin__pruh, .termin__kdo, .termin__tlacitka) {
+  grid-column: 1 / -1;
+}
+.termin .termin__pruh {
+  margin-top: var(--m1);
+}
+/* barvu akce má jen termín, který vede */
+.termin:not(.termin--vede) .lide__dil--ano {
+  background: #a29c92;
+}
+.termin .termin__kdo {
+  margin-top: var(--m1);
+  color: var(--seda);
+}
+.termin__tlacitka {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m1) var(--m3);
+  margin-top: var(--m2);
+}
+.termin__tlacitka .rsvp__tl,
+.hlasovani__nikdy .rsvp__tl {
+  --inkoust: var(--cerna);
+  font-size: 1.6rem;
+  min-height: 2.75rem;
+  min-width: 7rem;
+  padding-inline: 1.25rem;
+}
+.hlasovani .rsvp__tl[aria-pressed='true'] {
+  color: var(--papir);
+}
+.hlasovani__nikdy {
+  margin: var(--m4) 0 var(--m3);
+}
+.hlasovani__info {
+  margin: var(--m1) 0 0;
+}
+
 /* ---------- plakát na úvodu: celý vede do detailu ---------- */
 
 .plakat--klik {
@@ -1581,7 +1660,8 @@ html.karta-otevrena body {
   min-width: 0;
 }
 .pole > span,
-.pole > legend {
+.pole > legend,
+.kdy__volba > legend {
   font-weight: 700;
   font-size: 1rem;
   padding: 0;
@@ -1655,6 +1735,24 @@ html.karta-otevrena body {
 }
 .pozvani:has(input[value='ne']:checked) .pozvani__lide {
   display: grid;
+}
+.kdy fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.kdy__jasne:not([hidden]),
+.kdy__navrhy:not([hidden]) {
+  display: grid;
+  gap: var(--m2);
+  margin-top: var(--m2);
+}
+.kdy__navrhy .tl-text {
+  justify-self: start;
+}
+.pole-radek[hidden] {
+  display: none;
 }
 .pole-radek {
   display: grid;

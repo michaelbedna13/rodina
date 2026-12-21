@@ -18,6 +18,8 @@ const stav = {
   pozvanky: [],
   zpravy: [],
   hry: [],
+  terminy: [],
+  hlasy: [],
   nacteno: false,
   obnovaHesla: false,
   chyba: null,
@@ -119,7 +121,7 @@ async function nactiVse() {
     stav.nacteno = true;
     return;
   }
-  const [cl, ak, od, fo, po, zp, hr] = await Promise.all([
+  const [cl, ak, od, fo, po, zp, hr, te, hl] = await Promise.all([
     sb.from('rodina_clenove').select('*').order('jmeno'),
     sb.from('rodina_akce').select('*').order('zacatek'),
     sb.from('rodina_odpovedi').select('*'),
@@ -127,21 +129,35 @@ async function nactiVse() {
     sb.from('rodina_pozvanky').select('*'),
     sb.from('rodina_zpravy').select('*').order('vytvoreno'),
     sb.from('rodina_hry').select('*').order('vytvoreno', { ascending: false }).limit(300),
+    sb.from('rodina_terminy').select('*').order('zacatek'),
+    sb.from('rodina_hlasy').select('*'),
   ]);
-  for (const r of [cl, ak, od, fo, po, zp, hr]) if (r.error) throw r.error;
+  for (const r of [cl, ak, od, fo, po, zp, hr, te, hl]) if (r.error) throw r.error;
   stav.hry = hr.data;
   stav.pozvanky = po.data;
   stav.zpravy = zp.data;
   stav.clenove = cl.data;
-  stav.akce = ak.data.map((a) => ({ ...a, datum: new Date(a.zacatek) }));
+  stav.terminy = te.data.map((t) => ({ ...t, datum: new Date(t.zacatek) }));
+  stav.hlasy = hl.data;
+  // akce, o které se hlasuje, se řadí podle nejbližšího navrženého termínu
+  stav.akce = ak.data
+    .map((a) => {
+      const navrhy = a.hlasuje ? terminyAkce(a.id) : [];
+      const nejblizsi = navrhy.find((t) => t.datum >= hranice()) ?? navrhy.at(-1);
+      return { ...a, datum: nejblizsi?.datum ?? new Date(a.zacatek) };
+    })
+    .sort((a, b) => a.datum - b.datum);
   stav.odpovedi = od.data;
   stav.fotky = fo.data;
   stav.nacteno = true;
 }
 
 const hranice = () => new Date(Date.now() - 6 * 3600 * 1000); // akce zmizí 6 h po začátku
-const budouci = () => stav.akce.filter((a) => a.datum >= hranice());
-const minule = () => stav.akce.filter((a) => a.datum < hranice()).reverse();
+// nerozhodnuté hlasování správci nezmizí, ani když všechny termíny prošly
+const budouci = () => stav.akce.filter((a) => a.datum >= hranice() || (a.hlasuje && jeSpravce()));
+const minule = () => stav.akce.filter((a) => a.datum < hranice() && !a.hlasuje).reverse();
+const terminyAkce = (id) => stav.terminy.filter((t) => t.akce_id === id);
+const mujHlas = (tid) => stav.hlasy.find((h) => h.termin_id === tid && h.user_id === stav.ja?.user_id);
 const odpovediAkce = (id) => stav.odpovedi.filter((o) => o.akce_id === id);
 const jeSpravce = () => Boolean(stav.ja?.je_spravce);
 // kdo je na akci pozvaný: celá rodina, nebo jen vybraní
@@ -283,13 +299,97 @@ function tlacitkaOdpovedi(a, velka = false) {
     </div>`;
 }
 
+const DNY_KRATCE = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+const terminText = (d) => `${DNY_KRATCE[d.getDay()]}${NB}${d.getDate()}.${NB}${MESICE[d.getMonth()]}, ${cas(d)}`;
+
+const nemuzuNikdy = (a) => {
+  const t = terminyAkce(a.id);
+  return t.length > 0 && t.every((x) => mujHlas(x.id)?.muze === false);
+};
+
+function tlacitkoTermin(a, t, text) {
+  const ano = mujHlas(t.id)?.muze === true;
+  return `<button type="button" class="rsvp__tl" data-akce="hlas" data-id="${a.id}" data-termin="${t.id}" aria-pressed="${ano}" aria-label="Můžu ${terminText(t.datum)}">
+      ${ano ? '<span class="rsvp__fajfka" aria-hidden="true">✓</span>' : ''}${text}</button>`;
+}
+function tlacitkoNikdy(a) {
+  const nikdy = nemuzuNikdy(a);
+  return `<button type="button" class="rsvp__tl" data-akce="hlas-nikdy" data-id="${a.id}" aria-pressed="${nikdy}">
+      ${nikdy ? '<span class="rsvp__fajfka" aria-hidden="true">✕</span>' : ''}Nemůžu ani jeden</button>`;
+}
+
+// hlasování na plakátu: každý termín je jedno tlačítko, zaškrtnout jde i víc
+function tlacitkaHlasovani(a, velka = false) {
+  if (!jsemPozvany(a)) return '';
+  return `
+    <div class="rsvp rsvp--terminy ${velka ? 'rsvp--velka' : ''}" role="group" aria-label="Kdy můžu na ${esc(a.nazev)}">
+      ${terminyAkce(a.id).map((t) => tlacitkoTermin(a, t, terminText(t.datum))).join('')}
+      ${tlacitkoNikdy(a)}
+    </div>`;
+}
+
+const hlasujici = (a) => {
+  const ids = new Set(terminyAkce(a.id).map((t) => t.id));
+  return new Set(stav.hlasy.filter((h) => ids.has(h.termin_id)).map((h) => h.user_id));
+};
+function stavHlasovani(a) {
+  const n = hlasujici(a).size;
+  return n ? `${sklon(n, 'Hlasoval', 'Hlasovali', 'Hlasovalo')} ${n}${NB}${sklon(n, 'člověk', 'lidé', 'lidí')}` : 'Zatím nikdo nehlasoval';
+}
+
+// detail akce: kdo kdy může, správce tu vybere termín
+function prehledHlasovani(a) {
+  const lide = pozvani(a);
+  const radky = terminyAkce(a.id).map((t) => ({
+    ...t,
+    kdo: lide.filter((c) => stav.hlasy.some((h) => h.termin_id === t.id && h.user_id === c.user_id && h.muze)),
+  }));
+  const nejvic = Math.max(0, ...radky.map((t) => t.kdo.length));
+  const uz = hlasujici(a);
+  const chybi = lide.filter((c) => !uz.has(c.user_id));
+  const nikdy = lide.filter((c) => uz.has(c.user_id) && !radky.some((t) => t.kdo.includes(c)));
+  const muzu = jsemPozvany(a);
+  return `
+    <section class="sekce hlasovani">
+      <h2 class="nadpis">Kdy se to hodí</h2>
+      <ul class="hlasovani__seznam">
+        ${radky
+          .map(
+            (t) => `
+          <li class="termin ${nejvic && t.kdo.length === nejvic ? 'termin--vede' : ''}">
+            <p class="termin__kdy">${terminText(t.datum)}</p>
+            <p class="termin__pocet"><b>${t.kdo.length}</b> z${NB}${lide.length}</p>
+            <div class="lide__pruh termin__pruh" aria-hidden="true"><span class="lide__dil lide__dil--ano" style="width:${lide.length ? (t.kdo.length / lide.length) * 100 : 0}%"></span></div>
+            <p class="termin__kdo">${t.kdo.length ? t.kdo.map((c) => esc(c.jmeno)).join(', ') : 'Zatím nikdo'}</p>
+            ${
+              muzu || jeSpravce()
+                ? `<div class="termin__tlacitka">
+              ${muzu ? tlacitkoTermin(a, t, 'Můžu') : ''}
+              ${jeSpravce() ? `<button type="button" class="tl-text" data-akce="vybrat-termin" data-id="${a.id}" data-termin="${t.id}">Vybrat tento termín</button>` : ''}
+            </div>`
+                : ''
+            }
+          </li>`
+          )
+          .join('')}
+      </ul>
+      ${muzu ? `<div class="hlasovani__nikdy">${tlacitkoNikdy(a)}</div>` : ''}
+      ${nikdy.length ? `<p class="hlasovani__info"><b>Nemůže ani jeden:</b> ${nikdy.map((c) => esc(c.jmeno)).join(', ')}</p>` : ''}
+      ${chybi.length ? `<p class="hlasovani__info"><b>Zatím nehlasovali:</b> ${chybi.map((c) => esc(c.jmeno)).join(', ')}</p>` : ''}
+    </section>`;
+}
+
 function plakat(a, { detail = false } = {}) {
   const d = druh(a.druh);
   const datum = a.datum;
   const nazev = `<h1 class="plakat__nazev ${a.nazev.trim().length <= 9 ? 'plakat__nazev--kratky' : ''}">${cz(a.nazev)}</h1>
-        <p class="plakat__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
-          datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
-        },</span> <span>${cas(datum)}</span></time></p>`;
+        ${
+          a.hlasuje
+            ? '<p class="plakat__kdy">Kdy se ti to hodí?</p>'
+            : `<p class="plakat__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
+                datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
+              },</span> <span>${cas(datum)}</span></time></p>`
+        }`;
   return `
     <section class="plakat ${detail ? 'plakat--detail' : 'plakat--klik'}" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
       ${horniLista(true, 'akce')}
@@ -299,7 +399,7 @@ function plakat(a, { detail = false } = {}) {
            ? `<div class="plakat__hlavni">${nazev}</div>`
            : `<a class="plakat__hlavni plakat__odkaz" href="#/akce/${a.id}" aria-label="${esc(a.nazev)}, otevřít detail akce">${nazev}</a>`
        }
-       <div class="plakat__odpoved">${tlacitkaOdpovedi(a, true)}</div>
+       <div class="plakat__odpoved">${a.hlasuje ? tlacitkaHlasovani(a, true) : tlacitkaOdpovedi(a, true)}</div>
       </div>
     </section>`;
 }
@@ -333,14 +433,21 @@ function radekAkce(a) {
   const d = druh(a.druh);
   const moje = mojeOdpoved(a.id);
   const ano = odpovediAkce(a.id).filter((o) => o.odpoved === 'ano').length;
+  const jenPozvani = a.pro_vsechny === false ? `. Jen pro${NB}pozvané` : '';
   return `
     <li class="akce" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
       <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
-      <p class="akce__kdy"><time datetime="${a.zacatek}">${DNY[a.datum.getDay()]} ${a.datum.getDate()}.${NB}${MESICE[a.datum.getMonth()]}${
-        rozdilDni(a.datum, new Date()) > 300 ? ` ${a.datum.getFullYear()}` : ''
-      }, ${cas(a.datum)}</time></p>
-      <p class="akce__meta">${stavOdpovedi(ano, moje)}${a.pro_vsechny === false ? `. Jen pro${NB}pozvané` : ''}</p>
-      ${moje ? '' : tlacitkaOdpovedi(a)}
+      ${
+        a.hlasuje
+          ? `<p class="akce__kdy">Kdy se ti to hodí?</p>
+      <p class="akce__meta">${stavHlasovani(a)}${jenPozvani}</p>
+      ${tlacitkaHlasovani(a)}`
+          : `<p class="akce__kdy"><time datetime="${a.zacatek}">${DNY[a.datum.getDay()]} ${a.datum.getDate()}.${NB}${MESICE[a.datum.getMonth()]}${
+              rozdilDni(a.datum, new Date()) > 300 ? ` ${a.datum.getFullYear()}` : ''
+            }, ${cas(a.datum)}</time></p>
+      <p class="akce__meta">${stavOdpovedi(ano, moje)}${jenPozvani}</p>
+      ${moje ? '' : tlacitkaOdpovedi(a)}`
+      }
     </li>`;
 }
 
@@ -524,21 +631,25 @@ function kartaAkce(id) {
         <div class="karta__uchyt" aria-hidden="true"></div>
         <button type="button" class="karta__zavrit" data-akce="zavrit-kartu" aria-label="Zavřít detail">✕</button>
         <h1 class="karta__nazev" id="karta-nazev">${cz(a.nazev)}</h1>
-        <p class="karta__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
+        ${
+          a.hlasuje
+            ? '<p class="karta__kdy">Vybíráme termín</p>'
+            : `<p class="karta__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
           datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
-        },</span> <span>${cas(datum)}</span></time></p>
+        },</span> <span>${cas(datum)}</span></time></p>`
+        }
         ${a.misto ? `<p class="karta__misto">${cz(a.misto)}</p>` : ''}
-        ${tlacitkaOdpovedi(a, true)}
+        ${a.hlasuje ? '' : tlacitkaOdpovedi(a, true)}
       </header>
       <div class="karta__telo">
         ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
-        ${prehledLidi(a)}
+        ${a.hlasuje ? prehledHlasovani(a) : prehledLidi(a)}
         <section class="sekce">
           <h2 class="nadpis">Fotky z${NB}akce</h2>
           ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : ''}
           <div class="sekce--akce karta__tlacitka">
             <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz na fotky</a>
-            <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
+            ${a.hlasuje ? '' : `<button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>`}
             ${jeSpravce() ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
           </div>
           <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
@@ -549,16 +660,39 @@ function kartaAkce(id) {
     </section>`;
 }
 
+const MAX_TERMINU = 5;
+// ukáže buď jedno datum, nebo návrhy k hlasování; vypnutá část se neodesílá ani nekontroluje
+function srovnejKdy(form) {
+  const hlasovat = form.elements.kdy.value === 'hlasovat';
+  const jasne = form.querySelector('.kdy__jasne');
+  const navrhy = form.querySelector('.kdy__navrhy');
+  jasne.disabled = jasne.hidden = hlasovat;
+  navrhy.disabled = navrhy.hidden = !hlasovat;
+  for (const radek of navrhy.querySelectorAll('.pole-radek')) if (radek.querySelector('[type="date"]').value) radek.hidden = false;
+  navrhy.querySelector('[data-akce="dalsi-termin"]').hidden = !navrhy.querySelector('.pole-radek[hidden]');
+}
+app.addEventListener('change', (ev) => {
+  if (ev.target.name !== 'kdy') return;
+  const { form } = ev.target;
+  // už vyplněné datum se přenese do prvního návrhu
+  if (ev.target.value === 'hlasovat' && !form.elements.datum0.value) {
+    form.elements.datum0.value = form.elements.datum.value;
+    form.elements.cas0.value = form.elements.cas.value;
+  }
+  srovnejKdy(form);
+});
+
 function obrazovkaFormularAkce(id) {
   const a = id ? stav.akce.find((x) => x.id === id) : null;
   if ((id && !a) || !jeSpravce()) return obrazovkaNenalezeno();
   const datum = a ? a.datum : null;
   const proVsechny = a ? a.pro_vsechny !== false : true;
   const vybrani = new Set(a && !proVsechny ? pozvani(a).map((c) => c.user_id) : [stav.ja.user_id]);
-  const hodnotaData = datum
-    ? `${datum.getFullYear()}-${String(datum.getMonth() + 1).padStart(2, '0')}-${String(datum.getDate()).padStart(2, '0')}`
-    : '';
-  const hodnotaCasu = datum ? `${String(datum.getHours()).padStart(2, '0')}:${String(datum.getMinutes()).padStart(2, '0')}` : '17:00';
+  const proDatum = (x) => (x ? `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` : '');
+  const proCas = (x) => (x ? `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` : '17:00');
+  const hlasuje = Boolean(a?.hlasuje);
+  const navrhy = hlasuje ? terminyAkce(a.id).map((t) => t.datum) : datum ? [datum] : [];
+  const videt = Math.max(2, navrhy.length); // první dva termíny jsou povinné
   const zvolenyDruh = a?.druh ?? 'sesleni';
   return `
     ${horniLista(false, 'akce')}
@@ -580,9 +714,31 @@ function obrazovkaFormularAkce(id) {
               .join('')}
           </div>
         </fieldset>
-        <div class="pole-radek">
-          <label class="pole"><span>Datum</span><input name="datum" type="date" required value="${hodnotaData}" /></label>
-          <label class="pole"><span>Čas</span><input name="cas" type="time" required value="${hodnotaCasu}" /></label>
+        <div class="pole kdy">
+          <fieldset class="kdy__volba">
+            <legend>Kdy</legend>
+            <div class="volba">
+              <label class="volba__moznost"><input type="radio" name="kdy" value="jasne" ${hlasuje ? '' : 'checked'} /> Jasný termín</label>
+              <label class="volba__moznost"><input type="radio" name="kdy" value="hlasovat" ${hlasuje ? 'checked' : ''} /> Hlasování</label>
+            </div>
+          </fieldset>
+          <fieldset class="kdy__jasne" ${hlasuje ? 'disabled hidden' : ''}>
+            <div class="pole-radek">
+              <label class="pole"><span>Datum</span><input name="datum" type="date" required value="${proDatum(datum)}" /></label>
+              <label class="pole"><span>Čas</span><input name="cas" type="time" required value="${proCas(datum)}" /></label>
+            </div>
+          </fieldset>
+          <fieldset class="kdy__navrhy" ${hlasuje ? '' : 'disabled hidden'}>
+            ${Array.from(
+              { length: MAX_TERMINU },
+              (_, i) => `
+            <div class="pole-radek" ${i < videt ? '' : 'hidden'}>
+              <label class="pole"><span>${i + 1}. termín</span><input name="datum${i}" type="date" ${i < 2 ? 'required' : ''} value="${proDatum(navrhy[i])}" /></label>
+              <label class="pole"><span>Čas</span><input name="cas${i}" type="time" value="${proCas(navrhy[i])}" required /></label>
+            </div>`
+            ).join('')}
+            <button type="button" class="tl-text" data-akce="dalsi-termin" ${videt < MAX_TERMINU ? '' : 'hidden'}>Přidat další termín</button>
+          </fieldset>
         </div>
         <fieldset class="pole pozvani">
           <legend>Kdo je pozvaný</legend>
@@ -640,7 +796,7 @@ function obrazovkaFotky() {
 
 function obrazovkaFormularFotek() {
   const predvybrana = new URLSearchParams(location.hash.split('?')[1] ?? '').get('akce');
-  const moznosti = [...minule(), ...budouci()].sort((a, b) => b.datum - a.datum);
+  const moznosti = [...minule(), ...budouci().filter((a) => !a.hlasuje)].sort((a, b) => b.datum - a.datum);
   return `
     ${horniLista(false, 'fotky')}
     <main class="stranka stranka--formular">
@@ -1042,6 +1198,49 @@ app.addEventListener('click', async (ev) => {
     return;
   }
 
+  if (akce === 'hlas' || akce === 'hlas-nikdy') {
+    const termin = el.dataset.termin;
+    const uid = stav.ja.user_id;
+    const nove =
+      akce === 'hlas'
+        ? [{ termin_id: termin, user_id: uid, muze: true }]
+        : terminyAkce(id).map((t) => ({ termin_id: t.id, user_id: uid, muze: false }));
+    // druhé klepnutí hlas zase vezme zpět
+    const zrusit = el.getAttribute('aria-pressed') === 'true';
+    const ids = nove.map((h) => h.termin_id);
+    const puvodni = stav.hlasy;
+    stav.hlasy = [...puvodni.filter((h) => h.user_id !== uid || !ids.includes(h.termin_id)), ...(zrusit ? [] : nove)];
+    render();
+    const vKarte = app.querySelector('.karta') ?? app;
+    vKarte.querySelector(`[data-akce="${akce}"][data-id="${id}"]${termin ? `[data-termin="${termin}"]` : ''}`)?.focus({ preventScroll: true });
+    const { error } = zrusit
+      ? await sb.from('rodina_hlasy').delete().eq('user_id', uid).in('termin_id', ids)
+      : await sb.from('rodina_hlasy').upsert(nove);
+    if (error) {
+      await obnov();
+      toast(`Hlas se neuložil. ${chybaCesky(error)}`, 'chyba');
+    }
+    return;
+  }
+
+  if (akce === 'vybrat-termin') {
+    const t = stav.terminy.find((x) => x.id === el.dataset.termin);
+    if (!confirm(`Vybrat ${terminText(t.datum)}? Hlasování skončí a kdo na ten termín může, bude mít rovnou „Přijdu“.`)) return;
+    const { error } = await sb.rpc('rodina_vybrat_termin', { p_termin: t.id });
+    if (error) return toast(chybaCesky(error), 'chyba');
+    await obnov();
+    toast('Termín je vybraný.');
+    return;
+  }
+
+  if (akce === 'dalsi-termin') {
+    const radek = el.parentElement.querySelector('.pole-radek[hidden]');
+    if (radek) radek.hidden = false;
+    el.hidden = !el.parentElement.querySelector('.pole-radek[hidden]');
+    radek?.querySelector('input').focus();
+    return;
+  }
+
   if (akce === 'smazat-akci') {
     if (!confirm('Opravdu smazat tuhle akci?')) return;
     const { error } = await sb.from('rodina_akce').delete().eq('id', id);
@@ -1136,12 +1335,19 @@ app.addEventListener('submit', async (ev) => {
       toast(`Vítej v rodině, ${d.jmeno.trim()}.`);
       return;
     } else if (typ === 'akce') {
-      const zacatek = new Date(`${d.datum}T${d.cas}`);
-      if (Number.isNaN(zacatek.getTime())) throw new Error('Datum nebo čas nedává smysl.');
+      const hlasuje = d.kdy === 'hlasovat';
+      const casy = hlasuje
+        ? Array.from({ length: MAX_TERMINU }, (_, i) => d[`datum${i}`] && new Date(`${d[`datum${i}`]}T${d[`cas${i}`]}`)).filter(Boolean)
+        : [new Date(`${d.datum}T${d.cas}`)];
+      if (casy.some((c) => Number.isNaN(c.getTime()))) throw new Error('Datum nebo čas nedává smysl.');
+      const navrhy = [...new Set(casy.map((c) => c.getTime()))].sort((x, y) => x - y);
+      if (hlasuje && navrhy.length < 2) throw new Error('K hlasování zadej aspoň dva různé termíny.');
+      const zacatek = new Date(navrhy[0]);
       const radek = {
         nazev: d.nazev.trim(),
         druh: d.druh,
         zacatek: zacatek.toISOString(),
+        hlasuje,
         misto: d.misto.trim() || null,
         popis: d.popis.trim() || null,
         pro_vsechny: d.pro_vsechny !== 'ne',
@@ -1160,9 +1366,23 @@ app.addEventListener('submit', async (ev) => {
         const { error: e2 } = await sb.from('rodina_pozvanky').insert(vybrani.map((uid) => ({ akce_id: data.id, user_id: uid })));
         if (e2) throw e2;
       }
+      if (hlasuje) {
+        // termíny, které zůstaly, si nechají své hlasy
+        const stare = terminyAkce(data.id);
+        const zrusene = stare.filter((t) => !navrhy.includes(t.datum.getTime())).map((t) => t.id);
+        const nove = navrhy.filter((n) => !stare.some((t) => t.datum.getTime() === n));
+        if (nove.length) {
+          const { error: e3 } = await sb.from('rodina_terminy').insert(nove.map((n) => ({ akce_id: data.id, zacatek: new Date(n).toISOString() })));
+          if (e3) throw e3;
+        }
+        if (zrusene.length) {
+          const { error: e4 } = await sb.from('rodina_terminy').delete().in('id', zrusene);
+          if (e4) throw e4;
+        }
+      }
       await nactiVse();
       location.hash = `#/akce/${data.id}`;
-      toast(id ? 'Změny uložené.' : radek.pro_vsechny ? 'Akce založená. Ostatní ji uvidí hned na úvodní stránce.' : 'Akce založená. Uvidí ji jen pozvaní.');
+      toast(id ? 'Změny uložené.' : hlasuje ? 'Hlasování běží. Až bude jasno, vyber termín tady.' : radek.pro_vsechny ? 'Akce založená. Ostatní ji uvidí hned na úvodní stránce.' : 'Akce založená. Uvidí ji jen pozvaní.');
       return;
     } else if (typ === 'nova-hra') {
       await odeslatHru(form, d);
@@ -1219,6 +1439,7 @@ app.addEventListener('submit', async (ev) => {
         if (['radio', 'checkbox'].includes(typPole)) pole.checked = zaskrtnuto;
         else pole.value = hodnota;
       }
+      if (typ === 'akce') srovnejKdy(novy);
     }
     app.querySelector('.chyba')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
