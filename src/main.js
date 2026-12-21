@@ -1,0 +1,950 @@
+import { createClient } from '@supabase/supabase-js';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import './styles.css';
+import { SUPABASE_URL, SUPABASE_KEY, DRUHY } from './config.js';
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById('app');
+
+const NB = '\u00A0';
+const stav = {
+  session: null,
+  ja: null, // řádek z rodina_clenove
+  clenove: [],
+  akce: [],
+  odpovedi: [],
+  fotky: [],
+  nacteno: false,
+  obnovaHesla: false,
+  chyba: null,
+};
+
+/* ---------- pomocníci ---------- */
+
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// nedělitelná mezera po jednopísmenných slovech (v, k, s, z, o, u, a, i)
+const cz = (s) => esc(s).replace(/(^|[\s(„])([vkszouaiVKSZOUAI])\s/g, `$1$2${NB}`);
+
+const druh = (d) => DRUHY[d] ?? DRUHY.jine;
+const jmeno = (uid) => stav.clenove.find((c) => c.user_id === uid)?.jmeno ?? 'Bývalý člen';
+
+const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+const MESICE = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+
+const den = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const rozdilDni = (a, b) => Math.round((den(a) - den(b)) / 86400000);
+const cas = (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+function zaKolik(datum) {
+  const n = rozdilDni(datum, new Date());
+  if (n === 0) return 'dnes';
+  if (n === 1) return 'zítra';
+  if (n === 2) return 'pozítří';
+  if (n < 0) return n === -1 ? 'včera' : `před ${-n}${NB}dny`;
+  if (n < 5) return `za ${n}${NB}dny`;
+  return `za ${n}${NB}dní`;
+}
+
+function datumKratce(d) {
+  const letos = d.getFullYear() === new Date().getFullYear();
+  return `${d.getDate()}.${NB}${d.getMonth() + 1}.${letos ? '' : ` ${d.getFullYear()}`}`;
+}
+
+function sklon(n, jedna, dve, pet) {
+  if (n === 1) return jedna;
+  if (n >= 2 && n <= 4) return dve;
+  return pet;
+}
+
+function sluzba(url) {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, '');
+    if (h.includes('photos.google') || h === 'photos.app.goo.gl') return 'Google Fotky';
+    if (h.includes('drive.google')) return 'Google Disk';
+    if (h.includes('icloud.com')) return 'iCloud';
+    if (h.includes('onedrive') || h === '1drv.ms') return 'OneDrive';
+    if (h.includes('dropbox')) return 'Dropbox';
+    if (h.includes('rajce')) return 'Rajče';
+    if (h.includes('instagram')) return 'Instagram';
+    return h;
+  } catch {
+    return 'odkaz';
+  }
+}
+
+function chybaCesky(e) {
+  const m = (e?.message ?? String(e)).toLowerCase();
+  if (m.includes('invalid login')) return 'E-mail nebo heslo nesedí.';
+  if (m.includes('already registered')) return 'Tenhle e-mail už účet má. Přihlas se.';
+  if (m.includes('email not confirmed')) return `E-mail ještě není potvrzený. V${NB}doručené poště najdeš odkaz na potvrzení.`;
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Registrace je zatím vypnutá. Napiš správci rodiny, ať ti pošle pozvánku.';
+  if (m.includes('password should be')) return 'Heslo musí mít aspoň 6 znaků.';
+  if (m.includes('kód rodiny nesedí')) return 'Kód rodiny nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.';
+  if (m.includes('rate limit')) return 'Moc pokusů za sebou. Zkus to znovu za pár minut.';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
+  return e?.message ?? 'Něco se nepovedlo. Zkus to znovu.';
+}
+
+let toastTimer;
+function toast(text, druhZpravy = 'ok') {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.dataset.druh = druhZpravy;
+  el.classList.add('toast--vidi');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('toast--vidi'), 3200);
+}
+
+/* ---------- data ---------- */
+
+async function nactiVse() {
+  const uid = stav.session?.user?.id;
+  if (!uid) return;
+  const { data: ja, error: e1 } = await sb.from('rodina_clenove').select('*').eq('user_id', uid).maybeSingle();
+  if (e1) throw e1;
+  stav.ja = ja;
+  if (!ja) {
+    stav.nacteno = true;
+    return;
+  }
+  const [cl, ak, od, fo] = await Promise.all([
+    sb.from('rodina_clenove').select('*').order('jmeno'),
+    sb.from('rodina_akce').select('*').order('zacatek'),
+    sb.from('rodina_odpovedi').select('*'),
+    sb.from('rodina_fotky').select('*').order('vytvoreno', { ascending: false }),
+  ]);
+  for (const r of [cl, ak, od, fo]) if (r.error) throw r.error;
+  stav.clenove = cl.data;
+  stav.akce = ak.data.map((a) => ({ ...a, datum: new Date(a.zacatek) }));
+  stav.odpovedi = od.data;
+  stav.fotky = fo.data;
+  stav.nacteno = true;
+}
+
+const hranice = () => new Date(Date.now() - 6 * 3600 * 1000); // akce zmizí 6 h po začátku
+const budouci = () => stav.akce.filter((a) => a.datum >= hranice());
+const minule = () => stav.akce.filter((a) => a.datum < hranice()).reverse();
+const odpovediAkce = (id) => stav.odpovedi.filter((o) => o.akce_id === id);
+const mojeOdpoved = (id) => stav.odpovedi.find((o) => o.akce_id === id && o.user_id === stav.ja?.user_id);
+
+/* ---------- šablony ---------- */
+
+function horniLista(naPlakatu = false) {
+  return `
+    <header class="lista ${naPlakatu ? 'lista--plakat' : ''}">
+      <a class="lista__znak" href="#/">Rodina</a>
+      <a class="lista__ja" href="#/profil" aria-label="Můj profil">${esc(stav.ja?.jmeno ?? '')}</a>
+    </header>`;
+}
+
+function navigace(aktivni) {
+  const polozka = (href, text, klic) =>
+    `<a href="${href}" class="nav__polozka" ${aktivni === klic ? 'aria-current="page"' : ''}>${text}</a>`;
+  return `
+    <nav class="nav" aria-label="Hlavní menu">
+      ${polozka('#/', 'Akce', 'akce')}
+      ${polozka('#/fotky', 'Fotky', 'fotky')}
+      ${polozka('#/rodina', 'Rodina', 'rodina')}
+    </nav>`;
+}
+
+function seznamJmen(ids) {
+  return ids.map((id) => esc(jmeno(id))).join(', ');
+}
+
+function kdoPrijde(a) {
+  const od = odpovediAkce(a.id);
+  const ano = od.filter((o) => o.odpoved === 'ano');
+  const ne = od.filter((o) => o.odpoved === 'ne');
+  const odpovedeli = new Set(od.map((o) => o.user_id));
+  const nic = stav.clenove.filter((c) => !odpovedeli.has(c.user_id)).map((c) => c.user_id);
+  const radek = (popis, seznam, trida) =>
+    seznam.length
+      ? `<li class="kdo__radek ${trida}"><span class="kdo__pocet">${seznam.length}</span><span><b>${popis}</b> ${seznam
+          .map((o) => {
+            const uid = o.user_id ?? o;
+            const pozn = o.poznamka ? ` <i>(${esc(o.poznamka)})</i>` : '';
+            return `${esc(jmeno(uid))}${pozn}`;
+          })
+          .join(', ')}</span></li>`
+      : '';
+  return `
+    <ul class="kdo">
+      ${radek(sklon(ano.length, 'Přijde', 'Přijdou', 'Přijde'), ano, 'kdo--ano')}
+      ${radek(sklon(ne.length, 'Nemůže', 'Nemůžou', 'Nemůže'), ne, 'kdo--ne')}
+      ${radek('Zatím neodpověděli', nic, 'kdo--nic')}
+    </ul>`;
+}
+
+function tlacitkaOdpovedi(a, velka = false) {
+  const moje = mojeOdpoved(a.id);
+  const tl = (hodnota, text) => {
+    const zvoleno = moje?.odpoved === hodnota;
+    return `<button type="button" class="rsvp__tl" data-akce="odpoved" data-id="${a.id}" data-hodnota="${hodnota}" aria-pressed="${zvoleno}">
+      ${zvoleno ? '<span class="rsvp__fajfka" aria-hidden="true">✓</span>' : ''}${text}</button>`;
+  };
+  return `
+    <div class="rsvp ${velka ? 'rsvp--velka' : ''}" role="group" aria-label="Moje odpověď na ${esc(a.nazev)}">
+      ${tl('ano', 'Přijdu')}
+      ${tl('ne', 'Nemůžu')}
+    </div>
+    ${
+      moje && velka
+        ? `<form class="vzkaz" data-form="vzkaz" data-id="${a.id}">
+            <label class="vzkaz__popis" for="vzkaz-${a.id}">Vzkaz k${NB}odpovědi</label>
+            <div class="vzkaz__radek">
+              <input id="vzkaz-${a.id}" name="poznamka" maxlength="140" value="${esc(moje.poznamka ?? '')}" placeholder="třeba: dorazím až v${NB}7" />
+              <button class="tl tl--obrys" type="submit">Uložit vzkaz</button>
+            </div>
+          </form>`
+        : ''
+    }`;
+}
+
+function plakat(a, { detail = false } = {}) {
+  const d = druh(a.druh);
+  const datum = a.datum;
+  return `
+    <section class="plakat" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+      ${horniLista(true)}
+      <div class="plakat__obsah">
+        <p class="plakat__druh">${d.nazev}, ${zaKolik(datum)}</p>
+        <div class="plakat__kdy">
+          <span class="plakat__den">${datum.getDate()}.</span>
+          <span class="plakat__vedle">
+            <span>${MESICE[datum.getMonth()]}</span>
+            <span>${DNY[datum.getDay()]} ${cas(datum)}</span>
+          </span>
+        </div>
+        <h1 class="plakat__nazev">${
+          detail ? cz(a.nazev) : `<a href="#/akce/${a.id}">${cz(a.nazev)}</a>`
+        }</h1>
+        ${a.misto ? `<p class="plakat__misto">${cz(a.misto)}</p>` : ''}
+        ${tlacitkaOdpovedi(a, true)}
+        ${kdoPrijde(a)}
+        ${detail ? '' : `<a class="plakat__vice" href="#/akce/${a.id}">Podrobnosti a${NB}fotky</a>`}
+      </div>
+    </section>`;
+}
+
+function prazdnyPlakat() {
+  const d = druh('sesleni');
+  return `
+    <section class="plakat plakat--prazdny" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+      ${horniLista(true)}
+      <div class="plakat__obsah">
+        <h1 class="plakat__nazev">Nic v${NB}plánu</h1>
+        <p class="plakat__misto">Kdy se zase uvidíme? Navrhni termín a${NB}ostatní ti dají vědět, jestli můžou.</p>
+        <a class="tl tl--plakat" href="#/akce/nova">Naplánovat akci</a>
+      </div>
+    </section>`;
+}
+
+function radekAkce(a) {
+  const d = druh(a.druh);
+  const moje = mojeOdpoved(a.id);
+  const ano = odpovediAkce(a.id).filter((o) => o.odpoved === 'ano').length;
+  return `
+    <li class="akce" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+      <a class="akce__datum" href="#/akce/${a.id}">
+        <span class="akce__den">${a.datum.getDate()}.</span>
+        <span class="akce__mesic">${MESICE[a.datum.getMonth()]}</span>
+      </a>
+      <div class="akce__telo">
+        <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
+        <p class="akce__meta">${DNY[a.datum.getDay()]} ${cas(a.datum)}${a.misto ? `, ${cz(a.misto)}` : ''}</p>
+        <p class="akce__meta">${ano ? `${sklon(ano, 'Přijde', 'Přijdou', 'Přijde')} ${ano}` : 'Zatím nikdo nepotvrdil'}${
+          moje ? `. Ty: <b>${moje.odpoved === 'ano' ? 'přijdeš' : 'nemůžeš'}</b>` : ''
+        }</p>
+        ${moje ? '' : tlacitkaOdpovedi(a)}
+      </div>
+    </li>`;
+}
+
+function kartaFotek(f) {
+  const a = stav.akce.find((x) => x.id === f.akce_id);
+  const muzeMazat = f.pridal === stav.ja.user_id || stav.ja.je_spravce;
+  return `
+    <li class="album">
+      <a class="album__odkaz" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="album__nazev">${cz(f.nazev)}</span>
+        <span class="album__kde">Otevřít v${NB}${esc(sluzba(f.url))}</span>
+      </a>
+      <p class="album__meta">${a ? `${cz(a.nazev)}, ${datumKratce(a.datum)} ` : ''}Přidal(a) ${esc(jmeno(f.pridal))}</p>
+      ${
+        muzeMazat
+          ? `<button type="button" class="tl-text" data-akce="smazat-fotky" data-id="${f.id}">Smazat odkaz</button>`
+          : ''
+      }
+    </li>`;
+}
+
+function dalsiNarozeniny() {
+  const dnes = den(new Date());
+  return stav.clenove
+    .filter((c) => c.narozeniny)
+    .map((c) => {
+      const [, m, d] = c.narozeniny.split('-').map(Number);
+      let dalsi = new Date(dnes.getFullYear(), m - 1, d);
+      if (dalsi < dnes) dalsi = new Date(dnes.getFullYear() + 1, m - 1, d);
+      return { ...c, dalsi, za: rozdilDni(dalsi, dnes) };
+    })
+    .sort((a, b) => a.za - b.za);
+}
+
+/* ---------- obrazovky ---------- */
+
+function obrazovkaNacitani() {
+  return `<div class="nacitani"><span class="nacitani__znak">Rodina</span></div>`;
+}
+
+function obrazovkaPrihlaseni(rezim = 'prihlasit') {
+  const registrace = rezim === 'registrace';
+  const zapomenute = rezim === 'zapomenute';
+  const kodZOdkazu = new URLSearchParams(location.search).get('kod') ?? '';
+  const nadpis = registrace ? 'Nový účet' : zapomenute ? 'Nové heslo' : 'Rodina';
+  return `
+    <main class="vstup">
+      <h1 class="vstup__nadpis">${nadpis}</h1>
+      <p class="vstup__uvod">${
+        registrace
+          ? `Účet si zakládá každý sám. Kód rodiny ti pošle někdo z${NB}nás.`
+          : zapomenute
+            ? `Pošleme ti e-mail s${NB}odkazem, přes který si nastavíš nové heslo.`
+            : `Rodinné akce, kdo přijde a${NB}odkazy na fotky.`
+      }</p>
+      <form class="formular" data-form="${rezim}" novalidate>
+        ${
+          registrace
+            ? `<label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" autocomplete="given-name" placeholder="třeba Babi" /></label>`
+            : ''
+        }
+        <label class="pole"><span>E-mail</span><input name="email" type="email" required autocomplete="email" inputmode="email" /></label>
+        ${
+          zapomenute
+            ? ''
+            : `<label class="pole"><span>Heslo${registrace ? ', aspoň 6 znaků' : ''}</span><input name="heslo" type="password" required minlength="6" autocomplete="${registrace ? 'new-password' : 'current-password'}" /></label>`
+        }
+        ${
+          registrace
+            ? `<label class="pole"><span>Kód rodiny</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(kodZOdkazu)}" /></label>`
+            : ''
+        }
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <button class="tl tl--plne" type="submit">${registrace ? 'Založit účet' : zapomenute ? 'Poslat odkaz' : 'Přihlásit se'}</button>
+      </form>
+      <p class="vstup__prepnout">
+        ${
+          registrace || zapomenute
+            ? `<button type="button" class="tl-text" data-akce="rezim" data-rezim="prihlasit">Už mám účet, přihlásit se</button>`
+            : `<button type="button" class="tl-text" data-akce="rezim" data-rezim="registrace">Nemám účet, založit nový</button>
+               <button type="button" class="tl-text" data-akce="rezim" data-rezim="zapomenute">Zapomněl(a) jsem heslo</button>`
+        }
+      </p>
+    </main>`;
+}
+
+function obrazovkaPripojeni() {
+  const cekajici = JSON.parse(localStorage.getItem('rodina-cekajici') ?? 'null');
+  return `
+    <main class="vstup">
+      <h1 class="vstup__nadpis">Ještě kód</h1>
+      <p class="vstup__uvod">Jsi přihlášený(á), ale ještě nejsi v${NB}rodině. Zadej kód, který ti někdo z${NB}nás poslal.</p>
+      <form class="formular" data-form="pripojit">
+        <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(cekajici?.jmeno ?? stav.session.user.user_metadata?.jmeno ?? '')}" /></label>
+        <label class="pole"><span>Kód rodiny</span><input name="kod" required autocomplete="off" autocapitalize="none" value="${esc(cekajici?.kod ?? new URLSearchParams(location.search).get('kod') ?? '')}" /></label>
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <button class="tl tl--plne" type="submit">Vstoupit</button>
+      </form>
+      <p class="vstup__prepnout"><button type="button" class="tl-text" data-akce="odhlasit">Odhlásit se</button></p>
+    </main>`;
+}
+
+function obrazovkaNoveHeslo() {
+  return `
+    <main class="vstup">
+      <h1 class="vstup__nadpis">Nové heslo</h1>
+      <form class="formular" data-form="nove-heslo">
+        <label class="pole"><span>Nové heslo, aspoň 6 znaků</span><input name="heslo" type="password" required minlength="6" autocomplete="new-password" /></label>
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <button class="tl tl--plne" type="submit">Uložit heslo</button>
+      </form>
+    </main>`;
+}
+
+function obrazovkaDomu() {
+  const b = budouci();
+  const [prvni, ...dalsi] = b;
+  const narozky = dalsiNarozeniny().filter((c) => c.za <= 31);
+  const fotky = stav.fotky.slice(0, 3);
+  return `
+    ${prvni ? plakat(prvni) : prazdnyPlakat()}
+    <main class="stranka">
+      <section class="sekce">
+        <div class="sekce__hlava">
+          <h2 class="nadpis">Další akce</h2>
+          <a class="tl tl--obrys" href="#/akce/nova">Nová akce</a>
+        </div>
+        ${
+          dalsi.length
+            ? `<ul class="seznam-akci">${dalsi.map(radekAkce).join('')}</ul>`
+            : `<p class="prazdno">${prvni ? 'Po téhle akci zatím nic dalšího. ' : ''}Napadá tě něco? Bowling, grilovačka, výlet na hrad?</p>`
+        }
+      </section>
+      ${
+        narozky.length
+          ? `<section class="sekce">
+              <h2 class="nadpis">Narozeniny</h2>
+              <ul class="narozky">${narozky
+                .map((c) => `<li><b>${esc(c.jmeno)}</b> ${c.za === 0 ? 'slaví dnes' : `slaví ${zaKolik(c.dalsi)}`}, ${datumKratce(c.dalsi)}</li>`)
+                .join('')}</ul>
+            </section>`
+          : ''
+      }
+      <section class="sekce">
+        <div class="sekce__hlava">
+          <h2 class="nadpis">Fotky</h2>
+          <a class="tl tl--obrys" href="#/fotky/nove">Přidat odkaz</a>
+        </div>
+        ${
+          fotky.length
+            ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>
+               ${stav.fotky.length > 3 ? `<p><a class="odkaz" href="#/fotky">Všechna alba (${stav.fotky.length})</a></p>` : ''}`
+            : `<p class="prazdno">Zatím tu nejsou žádné fotky. Máš album z${NB}poslední sešlosti? Vlož sem odkaz na Google Fotky nebo iCloud.</p>`
+        }
+      </section>
+    </main>
+    ${navigace('akce')}`;
+}
+
+function obrazovkaAkce(id) {
+  const a = stav.akce.find((x) => x.id === id);
+  if (!a) return obrazovkaNenalezeno();
+  const muzeUpravit = a.vytvoril === stav.ja.user_id || stav.ja.je_spravce;
+  const fotky = stav.fotky.filter((f) => f.akce_id === a.id);
+  return `
+    ${plakat(a, { detail: true })}
+    <main class="stranka">
+      ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
+      <section class="sekce">
+        <div class="sekce__hlava">
+          <h2 class="nadpis">Fotky z${NB}akce</h2>
+          <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz</a>
+        </div>
+        ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
+      </section>
+      <section class="sekce sekce--akce">
+        <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
+        ${muzeUpravit ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
+      </section>
+      <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
+    </main>
+    ${navigace('akce')}`;
+}
+
+function obrazovkaFormularAkce(id) {
+  const a = id ? stav.akce.find((x) => x.id === id) : null;
+  if (id && !a) return obrazovkaNenalezeno();
+  const datum = a ? a.datum : null;
+  const hodnotaData = datum
+    ? `${datum.getFullYear()}-${String(datum.getMonth() + 1).padStart(2, '0')}-${String(datum.getDate()).padStart(2, '0')}`
+    : '';
+  const hodnotaCasu = datum ? `${String(datum.getHours()).padStart(2, '0')}:${String(datum.getMinutes()).padStart(2, '0')}` : '17:00';
+  const zvolenyDruh = a?.druh ?? 'sesleni';
+  return `
+    ${horniLista()}
+    <main class="stranka stranka--formular">
+      <h1 class="nadpis nadpis--velky">${a ? 'Upravit akci' : 'Nová akce'}</h1>
+      <form class="formular" data-form="akce" data-id="${a?.id ?? ''}">
+        <label class="pole"><span>Co se chystá</span><input name="nazev" required maxlength="60" value="${esc(a?.nazev ?? '')}" placeholder="Bowling u${NB}Kotelny" /></label>
+        <fieldset class="pole pole--druhy">
+          <legend>Druh akce, podle něj se vybarví plakát</legend>
+          <div class="druhy">
+            ${Object.entries(DRUHY)
+              .map(
+                ([klic, d]) => `
+              <label class="druh" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
+                <input type="radio" name="druh" value="${klic}" ${klic === zvolenyDruh ? 'checked' : ''} />
+                <span>${d.nazev}</span>
+              </label>`
+              )
+              .join('')}
+          </div>
+        </fieldset>
+        <div class="pole-radek">
+          <label class="pole"><span>Datum</span><input name="datum" type="date" required value="${hodnotaData}" /></label>
+          <label class="pole"><span>Čas</span><input name="cas" type="time" required value="${hodnotaCasu}" /></label>
+        </div>
+        <label class="pole"><span>Kde</span><input name="misto" maxlength="120" value="${esc(a?.misto ?? '')}" placeholder="adresa nebo „u${NB}babičky“" /></label>
+        <label class="pole"><span>Podrobnosti, nepovinné</span><textarea name="popis" rows="4" maxlength="1000" placeholder="Co vzít s${NB}sebou, kdo veze dort, kolik to stojí…">${esc(a?.popis ?? '')}</textarea></label>
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <div class="formular__tlacitka">
+          <button class="tl tl--plne" type="submit">${a ? 'Uložit změny' : 'Založit akci'}</button>
+          <a class="tl tl--obrys" href="${a ? `#/akce/${a.id}` : '#/'}">Zpět</a>
+        </div>
+      </form>
+      ${
+        a
+          ? `<section class="sekce sekce--nebezpeci">
+              <button type="button" class="tl tl--nebezpeci" data-akce="smazat-akci" data-id="${a.id}">Smazat akci</button>
+              <p class="drobne">Smaže se i to, kdo přijde. Odkazy na fotky zůstanou.</p>
+            </section>`
+          : ''
+      }
+    </main>`;
+}
+
+function obrazovkaFotky() {
+  return `
+    ${horniLista()}
+    <main class="stranka">
+      <div class="sekce__hlava">
+        <h1 class="nadpis nadpis--velky">Fotky</h1>
+        <a class="tl tl--obrys" href="#/fotky/nove">Přidat odkaz</a>
+      </div>
+      ${
+        stav.fotky.length
+          ? `<ul class="alba">${stav.fotky.map(kartaFotek).join('')}</ul>`
+          : `<p class="prazdno">Zatím tu nejsou žádné fotky. Vlož odkaz na sdílené album z${NB}Google Fotek, iCloudu nebo Rajčete, ať ho mají všichni po ruce.</p>`
+      }
+    </main>
+    ${navigace('fotky')}`;
+}
+
+function obrazovkaFormularFotek() {
+  const predvybrana = new URLSearchParams(location.hash.split('?')[1] ?? '').get('akce');
+  const moznosti = [...minule(), ...budouci()].sort((a, b) => b.datum - a.datum);
+  return `
+    ${horniLista()}
+    <main class="stranka stranka--formular">
+      <h1 class="nadpis nadpis--velky">Odkaz na fotky</h1>
+      <p class="uvod">Fotky nahraj do svého alba (Google Fotky, iCloud, Rajče…), vytvoř odkaz pro sdílení a${NB}vlož ho sem.</p>
+      <form class="formular" data-form="fotky">
+        <label class="pole"><span>Odkaz na album</span><input name="url" type="url" required inputmode="url" placeholder="https://photos.app.goo.gl/…" /></label>
+        <label class="pole"><span>Jak se album jmenuje</span><input name="nazev" required maxlength="80" placeholder="Vánoce u${NB}babičky" /></label>
+        <label class="pole"><span>Ke které akci patří, nepovinné</span>
+          <select name="akce_id">
+            <option value="">K${NB}žádné</option>
+            ${moznosti
+              .map((a) => `<option value="${a.id}" ${a.id === predvybrana ? 'selected' : ''}>${esc(a.nazev)}, ${datumKratce(a.datum)}</option>`)
+              .join('')}
+          </select>
+        </label>
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <div class="formular__tlacitka">
+          <button class="tl tl--plne" type="submit">Přidat odkaz</button>
+          <a class="tl tl--obrys" href="${predvybrana ? `#/akce/${predvybrana}` : '#/fotky'}">Zpět</a>
+        </div>
+      </form>
+    </main>`;
+}
+
+function obrazovkaRodina() {
+  const narozky = dalsiNarozeniny();
+  const bezNarozenin = stav.clenove.filter((c) => !c.narozeniny);
+  return `
+    ${horniLista()}
+    <main class="stranka">
+      <h1 class="nadpis nadpis--velky">Rodina</h1>
+      <p class="uvod">${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')} s${NB}účtem.</p>
+      <ul class="clenove">
+        ${[...narozky, ...bezNarozenin]
+          .map(
+            (c) => `
+          <li class="clen">
+            <span class="clen__jmeno">${esc(c.jmeno)}${c.je_spravce ? ' <small>správce</small>' : ''}</span>
+            <span class="clen__narozky">${
+              c.narozeniny ? `narozeniny ${datumKratce(c.dalsi)}, ${c.za === 0 ? 'dnes' : zaKolik(c.dalsi)}` : 'narozeniny nevyplněné'
+            }</span>
+          </li>`
+          )
+          .join('')}
+      </ul>
+      <section class="sekce pozvanka">
+        <h2 class="nadpis">Pozvat dalšího</h2>
+        <p>Pošli odkaz na tenhle web a${NB}kód rodiny. Účet si pak každý založí sám.</p>
+        ${
+          stav.ja.je_spravce
+            ? `<p class="kod">Kód rodiny: <code data-kod>načítám…</code></p>
+               <div class="sekce--akce">
+                 <button type="button" class="tl tl--plne" data-akce="sdilet">Poslat pozvánku</button>
+               </div>
+               <form class="formular formular--radek" data-form="kod">
+                 <label class="pole"><span>Změnit kód</span><input name="kod" minlength="6" required autocomplete="off" /></label>
+                 <button class="tl tl--obrys" type="submit">Uložit kód</button>
+               </form>`
+            : `<p>Kód zná správce rodiny${stav.clenove.find((c) => c.je_spravce) ? ` (${esc(stav.clenove.find((c) => c.je_spravce).jmeno)})` : ''}.</p>`
+        }
+      </section>
+    </main>
+    ${navigace('rodina')}`;
+}
+
+function obrazovkaProfil() {
+  return `
+    ${horniLista()}
+    <main class="stranka stranka--formular">
+      <h1 class="nadpis nadpis--velky">Můj profil</h1>
+      <p class="uvod">Přihlášený(á) jako ${esc(stav.session.user.email)}</p>
+      <form class="formular" data-form="profil">
+        <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(stav.ja.jmeno)}" /></label>
+        <label class="pole"><span>Narozeniny, ostatní uvidí den a${NB}měsíc</span><input name="narozeniny" type="date" value="${esc(stav.ja.narozeniny ?? '')}" /></label>
+        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+        <div class="formular__tlacitka">
+          <button class="tl tl--plne" type="submit">Uložit profil</button>
+        </div>
+      </form>
+      <section class="sekce">
+        <button type="button" class="tl tl--obrys" data-akce="odhlasit">Odhlásit se</button>
+      </section>
+    </main>
+    ${navigace('')}`;
+}
+
+function obrazovkaNenalezeno() {
+  return `
+    ${horniLista()}
+    <main class="stranka">
+      <h1 class="nadpis nadpis--velky">Tady nic není</h1>
+      <p class="uvod">Akce nebo stránka už neexistuje. Možná ji někdo smazal.</p>
+      <a class="tl tl--plne" href="#/">Na hlavní stránku</a>
+    </main>
+    ${navigace('')}`;
+}
+
+/* ---------- router ---------- */
+
+let rezimPrihlaseni = 'prihlasit';
+
+function render() {
+  const cesta = location.hash.replace(/^#/, '').split('?')[0] || '/';
+  const casti = cesta.split('/').filter(Boolean);
+  let html;
+  if (stav.obnovaHesla) html = obrazovkaNoveHeslo();
+  else if (!stav.session) html = obrazovkaPrihlaseni(rezimPrihlaseni);
+  else if (!stav.nacteno) html = obrazovkaNacitani();
+  else if (!stav.ja) html = obrazovkaPripojeni();
+  else if (casti[0] === 'akce' && casti[1] === 'nova') html = obrazovkaFormularAkce(null);
+  else if (casti[0] === 'akce' && casti[2] === 'upravit') html = obrazovkaFormularAkce(casti[1]);
+  else if (casti[0] === 'akce' && casti[1]) html = obrazovkaAkce(casti[1]);
+  else if (casti[0] === 'fotky' && casti[1] === 'nove') html = obrazovkaFormularFotek();
+  else if (casti[0] === 'fotky') html = obrazovkaFotky();
+  else if (casti[0] === 'rodina') html = obrazovkaRodina();
+  else if (casti[0] === 'profil') html = obrazovkaProfil();
+  else html = obrazovkaDomu();
+
+  app.innerHTML = html;
+  const akcePozadi = app.querySelector('.plakat')?.style.getPropertyValue('--pozadi');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', akcePozadi || '#FFFFFF');
+
+  if (app.querySelector('[data-kod]')) nactiKod();
+}
+
+async function nactiKod() {
+  const { data, error } = await sb.rpc('rodina_kod');
+  const el = app.querySelector('[data-kod]');
+  if (el) el.textContent = error ? 'nepodařilo se načíst' : data;
+}
+
+let posledniCesta = location.hash;
+window.addEventListener('hashchange', () => {
+  stav.chyba = null;
+  render();
+  if (location.hash.split('?')[0] !== posledniCesta.split('?')[0]) window.scrollTo(0, 0);
+  posledniCesta = location.hash;
+});
+
+/* ---------- akce uživatele ---------- */
+
+async function obnov() {
+  try {
+    await nactiVse();
+  } catch (e) {
+    toast(chybaCesky(e), 'chyba');
+  }
+  render();
+}
+
+function stahniKalendar(a) {
+  const konec = new Date(a.datum.getTime() + 3 * 3600 * 1000);
+  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const t = (s) => String(s ?? '').replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Rodina//CS',
+    'BEGIN:VEVENT',
+    `UID:${a.id}@rodina`,
+    `DTSTAMP:${f(new Date())}`,
+    `DTSTART:${f(a.datum)}`,
+    `DTEND:${f(konec)}`,
+    `SUMMARY:${t(a.nazev)}`,
+    a.misto ? `LOCATION:${t(a.misto)}` : '',
+    a.popis ? `DESCRIPTION:${t(a.popis)}` : '',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+  const odkaz = document.createElement('a');
+  odkaz.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  odkaz.download = `${a.nazev.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.ics`;
+  odkaz.click();
+  setTimeout(() => URL.revokeObjectURL(odkaz.href), 1000);
+}
+
+app.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-akce]');
+  if (!el) return;
+  const { akce, id } = el.dataset;
+
+  if (akce === 'rezim') {
+    rezimPrihlaseni = el.dataset.rezim;
+    stav.chyba = null;
+    render();
+    app.querySelector('input')?.focus();
+    return;
+  }
+  if (akce === 'odhlasit') {
+    await sb.auth.signOut();
+    return;
+  }
+  if (akce === 'kalendar') {
+    stahniKalendar(stav.akce.find((a) => a.id === id));
+    return;
+  }
+  if (akce === 'sdilet') {
+    const kod = app.querySelector('[data-kod]')?.textContent ?? '';
+    const odkaz = `${location.origin}${location.pathname}?kod=${encodeURIComponent(kod)}`;
+    const text = `Máme rodinný web s akcemi a fotkami. Založ si účet tady: ${odkaz} (kód rodiny: ${kod})`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Rodina', text });
+      } catch {
+        /* zrušeno */
+      }
+    } else {
+      await navigator.clipboard.writeText(text);
+      toast('Pozvánka zkopírovaná. Vlož ji do zprávy.');
+    }
+    return;
+  }
+
+  if (akce === 'odpoved') {
+    const hodnota = el.dataset.hodnota;
+    const puvodni = mojeOdpoved(id);
+    if (puvodni?.odpoved === hodnota) return;
+    // hned ukázat, pak uložit
+    const nova = { akce_id: id, user_id: stav.ja.user_id, odpoved: hodnota, poznamka: puvodni?.poznamka ?? null };
+    stav.odpovedi = [...stav.odpovedi.filter((o) => o !== puvodni), nova];
+    const fokus = `[data-id="${id}"][data-hodnota="${hodnota}"]`;
+    render();
+    app.querySelector(fokus)?.focus({ preventScroll: true });
+    const { error } = await sb.from('rodina_odpovedi').upsert(nova);
+    if (error) {
+      stav.odpovedi = stav.odpovedi.filter((o) => o !== nova).concat(puvodni ? [puvodni] : []);
+      render();
+      toast(`Odpověď se neuložila. ${chybaCesky(error)}`, 'chyba');
+    } else {
+      toast(hodnota === 'ano' ? 'Uloženo: přijdeš.' : 'Uloženo: nemůžeš.');
+    }
+    return;
+  }
+
+  if (akce === 'smazat-akci') {
+    if (!confirm('Opravdu smazat tuhle akci?')) return;
+    const { error } = await sb.from('rodina_akce').delete().eq('id', id);
+    if (error) return toast(chybaCesky(error), 'chyba');
+    toast('Akce smazaná.');
+    location.hash = '#/';
+    await obnov();
+    return;
+  }
+
+  if (akce === 'smazat-fotky') {
+    if (!confirm('Smazat odkaz na album? Samotné fotky zůstanou tam, kde jsou.')) return;
+    const { error } = await sb.from('rodina_fotky').delete().eq('id', id);
+    if (error) return toast(chybaCesky(error), 'chyba');
+    toast('Odkaz smazaný.');
+    await obnov();
+  }
+});
+
+app.addEventListener('submit', async (ev) => {
+  const form = ev.target.closest('form[data-form]');
+  if (!form) return;
+  ev.preventDefault();
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+  const d = Object.fromEntries(new FormData(form));
+  const typ = form.dataset.form;
+  const tlacitko = form.querySelector('[type="submit"]');
+  const puvodniText = tlacitko.textContent;
+  tlacitko.disabled = true;
+  tlacitko.textContent = 'Moment…';
+  stav.chyba = null;
+
+  try {
+    if (typ === 'prihlasit') {
+      const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.heslo });
+      if (error) throw error;
+    } else if (typ === 'registrace') {
+      const jmenoNove = d.jmeno.trim();
+      localStorage.setItem('rodina-cekajici', JSON.stringify({ jmeno: jmenoNove, kod: d.kod.trim() }));
+      const { data, error } = await sb.auth.signUp({
+        email: d.email.trim(),
+        password: d.heslo,
+        options: { data: { jmeno: jmenoNove }, emailRedirectTo: `${location.origin}${location.pathname}` },
+      });
+      if (error) throw error;
+      if (!data.session) {
+        rezimPrihlaseni = 'prihlasit';
+        render();
+        toast('Účet je založený. Potvrď e-mail přes odkaz ve schránce a pak se přihlas.');
+        return;
+      }
+    } else if (typ === 'zapomenute') {
+      const { error } = await sb.auth.resetPasswordForEmail(d.email.trim(), {
+        redirectTo: `${location.origin}${location.pathname}`,
+      });
+      if (error) throw error;
+      rezimPrihlaseni = 'prihlasit';
+      render();
+      toast('E-mail s odkazem je na cestě. Mrkni i do spamu.');
+      return;
+    } else if (typ === 'nove-heslo') {
+      const { error } = await sb.auth.updateUser({ password: d.heslo });
+      if (error) throw error;
+      stav.obnovaHesla = false;
+      toast('Heslo změněné.');
+      await obnov();
+      return;
+    } else if (typ === 'pripojit') {
+      const { error } = await sb.rpc('rodina_pripojit', { p_kod: d.kod, p_jmeno: d.jmeno });
+      if (error) throw error;
+      localStorage.removeItem('rodina-cekajici');
+      history.replaceState(null, '', location.pathname + location.hash);
+      await obnov();
+      toast(`Vítej v rodině, ${d.jmeno.trim()}.`);
+      return;
+    } else if (typ === 'akce') {
+      const zacatek = new Date(`${d.datum}T${d.cas}`);
+      if (Number.isNaN(zacatek.getTime())) throw new Error('Datum nebo čas nedává smysl.');
+      const radek = {
+        nazev: d.nazev.trim(),
+        druh: d.druh,
+        zacatek: zacatek.toISOString(),
+        misto: d.misto.trim() || null,
+        popis: d.popis.trim() || null,
+      };
+      const id = form.dataset.id;
+      const dotaz = id
+        ? sb.from('rodina_akce').update(radek).eq('id', id).select().single()
+        : sb.from('rodina_akce').insert({ ...radek, vytvoril: stav.ja.user_id }).select().single();
+      const { data, error } = await dotaz;
+      if (error) throw error;
+      await nactiVse();
+      location.hash = `#/akce/${data.id}`;
+      toast(id ? 'Změny uložené.' : 'Akce založená. Ostatní ji uvidí hned na úvodní stránce.');
+      return;
+    } else if (typ === 'vzkaz') {
+      const id = form.dataset.id;
+      const poznamka = d.poznamka.trim() || null;
+      const { error } = await sb.from('rodina_odpovedi').update({ poznamka }).eq('akce_id', id).eq('user_id', stav.ja.user_id);
+      if (error) throw error;
+      const moje = mojeOdpoved(id);
+      if (moje) moje.poznamka = poznamka;
+      render();
+      toast(poznamka ? 'Vzkaz uložený.' : 'Vzkaz smazaný.');
+      return;
+    } else if (typ === 'fotky') {
+      const url = d.url.trim();
+      if (!/^https:\/\//i.test(url)) throw new Error('Odkaz musí začínat https://');
+      const { error } = await sb
+        .from('rodina_fotky')
+        .insert({ url, nazev: d.nazev.trim(), akce_id: d.akce_id || null, pridal: stav.ja.user_id });
+      if (error) throw error;
+      await nactiVse();
+      location.hash = d.akce_id ? `#/akce/${d.akce_id}` : '#/fotky';
+      toast('Odkaz na fotky přidaný.');
+      return;
+    } else if (typ === 'profil') {
+      const { error } = await sb
+        .from('rodina_clenove')
+        .update({ jmeno: d.jmeno.trim(), narozeniny: d.narozeniny || null })
+        .eq('user_id', stav.ja.user_id);
+      if (error) throw error;
+      await obnov();
+      toast('Profil uložený.');
+      return;
+    } else if (typ === 'kod') {
+      const { error } = await sb.rpc('rodina_zmenit_kod', { p_kod: d.kod });
+      if (error) throw error;
+      render();
+      toast('Kód rodiny změněný. Starý už neplatí.');
+      return;
+    }
+  } catch (e) {
+    stav.chyba = chybaCesky(e);
+    render();
+    app.querySelector('.chyba')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  } finally {
+    if (tlacitko.isConnected) {
+      tlacitko.disabled = false;
+      tlacitko.textContent = puvodniText;
+    }
+  }
+});
+
+/* ---------- start ---------- */
+
+sb.auth.onAuthStateChange((udalost, session) => {
+  const predtim = stav.session?.user?.id;
+  stav.session = session;
+  if (udalost === 'PASSWORD_RECOVERY') {
+    stav.obnovaHesla = true;
+    render();
+    return;
+  }
+  if (!session) {
+    Object.assign(stav, { ja: null, clenove: [], akce: [], odpovedi: [], fotky: [], nacteno: false });
+    render();
+    return;
+  }
+  if (session.user.id !== predtim) {
+    stav.nacteno = false;
+    render();
+    // mimo callback, jinak se klient Supabase zasekne
+    setTimeout(async () => {
+      await obnov();
+      // registrace s potvrzením e-mailu: kód čeká v prohlížeči
+      const cekajici = JSON.parse(localStorage.getItem('rodina-cekajici') ?? 'null');
+      if (!stav.ja && cekajici?.kod) {
+        const { error } = await sb.rpc('rodina_pripojit', { p_kod: cekajici.kod, p_jmeno: cekajici.jmeno });
+        if (!error) {
+          localStorage.removeItem('rodina-cekajici');
+          await obnov();
+          toast(`Vítej v rodině, ${cekajici.jmeno}.`);
+        }
+      }
+    }, 0);
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  const formular = /nova|nove|upravit|profil/.test(location.hash) || app.querySelector('form:focus-within');
+  if (document.visibilityState === 'visible' && stav.ja && !formular) obnov();
+});
+
+render();
