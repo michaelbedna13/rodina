@@ -815,8 +815,11 @@ body:has(.vstup) {
 }
 
 @media (min-width: 900px) {
+  /* počítač: všechno přes celou šířku okna, písmo roste se šířkou */
   :root {
-    --sirka: 86rem;
+    --okraj: clamp(2rem, 3.5vw, 5rem);
+    --titul-2: clamp(2.6rem, 3.2vw, 4.5rem);
+    --mezera-sloupcu: clamp(3rem, 6vw, 9rem);
   }
   body {
     padding-bottom: 0;
@@ -830,26 +833,30 @@ body:has(.vstup) {
 
   /* lišta: znak, menu, profil */
   .lista {
-    max-width: calc(var(--sirka) + 2 * var(--okraj));
+    max-width: none;
     margin: 0;
-    padding: 1.25rem var(--okraj) 0;
+    padding: 1.5rem var(--okraj) 0;
     align-items: center;
-    border-bottom: 0;
   }
   .lista--plakat {
     padding-inline: 0;
-    max-width: var(--sirka);
+  }
+  .lista__znak {
+    font-size: clamp(2rem, 2.2vw, 3rem);
+  }
+  .lista__ja {
+    font-size: clamp(1.125rem, 1.2vw, 1.5rem);
   }
   .lista__menu {
     display: flex;
-    gap: 2.25rem;
+    gap: clamp(1.75rem, 2.5vw, 3.5rem);
     margin-right: auto;
-    margin-left: 3rem;
+    margin-left: clamp(2.5rem, 5vw, 7rem);
   }
   .lista__polozka {
     font-family: var(--titul);
     font-weight: 700;
-    font-size: 2rem;
+    font-size: clamp(2rem, 2.2vw, 3rem);
     line-height: 1;
     text-decoration: none;
     opacity: 0.72;
@@ -865,97 +872,152 @@ body:has(.vstup) {
     opacity: 1;
   }
 
-  /* plakát: vlevo co a kdy, vpravo odpověď */
-  :root {
-    --titul-2: 3rem;
-  }
+  /* plakát přes celou obrazovku: lišta nahoře, obsah dole ve dvou sloupcích.
+     Pod plakátem kousek vykoukne další sekce, ať je jasné, že stránka pokračuje. */
   .plakat {
-    padding-bottom: var(--m5);
+    min-height: calc(100svh - 5rem);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--okraj);
   }
   .plakat__obsah {
+    margin-top: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
-    gap: var(--m4) clamp(2.5rem, 5vw, 6rem);
-    align-items: start;
-    max-width: var(--sirka);
+    grid-template-columns: minmax(0, 1.6fr) minmax(24rem, 1fr);
+    gap: var(--m4) var(--mezera-sloupcu);
+    align-items: end;
     padding-top: var(--m5);
   }
   .plakat__nazev {
-    font-size: clamp(5.5rem, 8vw, 9rem);
+    /* plakát: název vyplní plochu, dlouhý se zalomí */
+    font-size: clamp(7rem, min(16vw, 30svh), 26rem);
+    line-height: 0.84;
   }
-  .plakat__odpoved {
-    /* tlačítka začínají na horní hraně písmen názvu */
-    padding-top: 0.6rem;
+  /* krátký název (do 9 znaků) se vejde na jeden řádek i ve větší velikosti */
+  .plakat__nazev--kratky {
+    font-size: clamp(8rem, min(21vw, 42svh), 34rem);
+  }
+  .plakat__kdy {
+    margin-top: var(--m3);
+  }
+  .plakat__misto {
+    font-size: clamp(1.125rem, 1.2vw, 1.5rem);
   }
   .plakat__odpoved .rsvp--velka {
     margin-top: 0;
     max-width: none;
   }
-  .plakat__odpoved .vzkaz {
+  .rsvp--velka .rsvp__tl {
+    min-height: 1.9em;
+  }
+  .plakat__odpoved .vzkaz,
+  .plakat__odpoved .kdo {
     max-width: none;
+    font-size: clamp(1.125rem, 1.1vw, 1.375rem);
   }
   .plakat--prazdny .plakat__obsah {
     display: block;
   }
 
-  /* stránky pod plakátem */
+  /* stránky: celá šířka, dva sloupce ve stejném poměru jako plakát */
   .stranka {
-    max-width: calc(var(--sirka) + 2 * var(--okraj));
+    max-width: none;
     margin: 0;
-    padding-top: 3rem;
+    padding: var(--m5) var(--okraj);
   }
   .stranka--dvesloupce {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr);
-    gap: 0 clamp(2.5rem, 5vw, 6rem);
+    grid-template-columns: minmax(0, 1.6fr) minmax(24rem, 1fr);
+    gap: 0 var(--mezera-sloupcu);
     align-items: start;
   }
   .stranka--dvesloupce > .sekce,
   .bok > .sekce:first-child {
     margin-top: 0;
   }
-  .stranka--formular {
-    max-width: calc(40rem + 2 * var(--okraj));
+  .nadpis {
+    font-size: clamp(3.5rem, 4vw, 6rem);
+  }
+  .nadpis--velky {
+    font-size: clamp(5rem, 8vw, 12rem);
   }
   .alba {
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
   }
-  .bok .alba {
-    grid-template-columns: 1fr;
+  .seznam-akci {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+    column-gap: var(--m4);
   }
   .akce {
     grid-template-columns: 6.5rem 1fr;
-    gap: 1.5rem;
+    gap: var(--m3);
   }
   .akce__den {
     font-size: 4rem;
   }
 
-  /* přihlášení vedle sebe: velký nápis a formulář */
-  .vstup {
-    max-width: calc(64rem + 2 * var(--okraj));
+  /* formuláře: nadpis vlevo, formulář vpravo */
+  .stranka--formular {
     display: grid;
-    grid-template-columns: 1fr 26rem;
+    grid-template-columns: minmax(0, 1fr) minmax(26rem, 38rem);
+    gap: 0 var(--mezera-sloupcu);
+    align-items: start;
+  }
+  .stranka--formular > .nadpis--velky,
+  .stranka--formular > .uvod {
+    grid-column: 1;
+  }
+  .stranka--formular > .formular,
+  .stranka--formular > .sekce {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    max-width: none;
+  }
+  .stranka--formular > .sekce {
+    grid-row: auto;
+  }
+  .stranka--formular > .uvod {
+    align-self: start;
+  }
+
+  /* přihlášení: velký nápis vlevo, formulář vpravo, přes celou obrazovku */
+  .vstup {
+    max-width: none;
+    margin: 0;
+    padding: var(--okraj);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 32rem);
     grid-template-areas:
       'nadpis formular'
       'uvod formular'
       'uvod prepnout';
-    gap: 0 4rem;
-    align-content: center;
+    gap: 0 var(--mezera-sloupcu);
+    align-content: end;
   }
   .vstup__nadpis {
     grid-area: nadpis;
     align-self: end;
+    font-size: clamp(8rem, min(24vw, 55svh), 34rem);
+    white-space: nowrap;
   }
   .vstup__uvod {
     grid-area: uvod;
+    font-size: clamp(1.125rem, 1.3vw, 1.5rem);
   }
   .vstup .formular {
     grid-area: formular;
     align-self: end;
+    max-width: none;
   }
   .vstup__prepnout {
     grid-area: prepnout;
+  }
+}
+
+@media (min-width: 1800px) {
+  html {
+    font-size: 112.5%;
   }
 }
 

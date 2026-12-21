@@ -218,7 +218,7 @@ function plakat(a, { detail = false } = {}) {
       ${horniLista(true, 'akce')}
       <div class="plakat__obsah">
        <div class="plakat__hlavni">
-        <h1 class="plakat__nazev">${
+        <h1 class="plakat__nazev ${a.nazev.trim().length <= 9 ? 'plakat__nazev--kratky' : ''}">${
           detail ? cz(a.nazev) : `<a href="#/akce/${a.id}">${cz(a.nazev)}</a>`
         }</h1>
         <p class="plakat__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
