@@ -102,6 +102,9 @@ textarea {
   text-decoration: none;
   letter-spacing: 0.01em;
 }
+.lista__ja[aria-current='page'] {
+  border-bottom-width: 4px;
+}
 .lista__ja {
   font-weight: 600;
   text-decoration: none;
@@ -300,6 +303,9 @@ textarea {
 }
 .sekce:first-child {
   margin-top: 0;
+}
+.bok > .sekce:first-child {
+  margin-top: 2.75rem;
 }
 .sekce__hlava {
   display: flex;
@@ -572,6 +578,40 @@ textarea {
   border-radius: 6px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+/* ---------- hry ---------- */
+
+.hry {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--m2);
+}
+.hra {
+  display: grid;
+  gap: var(--m1);
+  border: 2px solid var(--cerna);
+  border-radius: 16px;
+  padding: var(--m3);
+}
+.hra__nazev {
+  font-family: var(--titul);
+  font-weight: 900;
+  font-size: clamp(4rem, 18vw, 6rem);
+  line-height: 0.88;
+}
+.hra__popis {
+  color: var(--seda);
+}
+.hra__stav {
+  justify-self: start;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #eceef0;
 }
 
 /* ---------- formuláře ---------- */
@@ -946,6 +986,13 @@ body:has(.vstup) {
   }
   .alba {
     grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  }
+  .hry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--m3);
+  }
+  .hra__nazev {
+    font-size: clamp(5rem, 7vw, 9rem);
   }
   .seznam-akci {
     display: grid;

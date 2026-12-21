@@ -140,7 +140,7 @@ const mojeOdpoved = (id) => stav.odpovedi.find((o) => o.akce_id === id && o.user
 function odkazyMenu(aktivni, trida) {
   const polozka = (href, text, klic) =>
     `<a href="${href}" class="${trida}" ${aktivni === klic ? 'aria-current="page"' : ''}>${text}</a>`;
-  return `${polozka('#/', 'Akce', 'akce')}${polozka('#/fotky', 'Fotky', 'fotky')}${polozka('#/rodina', 'Rodina', 'rodina')}`;
+  return `${polozka('#/', 'Akce', 'akce')}${polozka('#/fotky', 'Fotky', 'fotky')}${polozka('#/hry', 'Hry', 'hry')}`;
 }
 
 // na počítači je menu nahoře v liště, na mobilu dole
@@ -149,7 +149,7 @@ function horniLista(naPlakatu = false, aktivni = '') {
     <header class="lista ${naPlakatu ? 'lista--plakat' : ''}">
       <a class="lista__znak" href="#/">Rodina</a>
       <nav class="lista__menu" aria-label="Hlavní menu">${odkazyMenu(aktivni, 'lista__polozka')}</nav>
-      <a class="lista__ja" href="#/profil" aria-label="Můj profil">${esc(stav.ja?.jmeno ?? '')}</a>
+      <a class="lista__ja" href="#/rodina" ${aktivni === 'rodina' ? 'aria-current="page"' : ''} aria-label="Rodina a můj profil">${esc(stav.ja?.jmeno ?? '')}</a>
     </header>`;
 }
 
@@ -551,68 +551,90 @@ function obrazovkaFormularFotek() {
     </main>`;
 }
 
+// Rodina a můj profil: otevírá se kliknutím na vlastní jméno vpravo nahoře
 function obrazovkaRodina() {
   const narozky = dalsiNarozeniny();
   const bezNarozenin = stav.clenove.filter((c) => !c.narozeniny);
+  const spravce = stav.clenove.find((c) => c.je_spravce);
   return `
     ${horniLista(false, 'rodina')}
     <main class="stranka stranka--dvesloupce">
       <div class="sekce--hlavni">
-      <h1 class="nadpis nadpis--velky">Rodina</h1>
-      <p class="uvod">${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')} s${NB}účtem.</p>
-      <ul class="clenove">
-        ${[...narozky, ...bezNarozenin]
+        <h1 class="nadpis nadpis--velky">Rodina</h1>
+        <p class="uvod">${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')} s${NB}účtem.</p>
+        <ul class="clenove">
+          ${[...narozky, ...bezNarozenin]
+            .map(
+              (c) => `
+            <li class="clen">
+              <span class="clen__jmeno">${esc(c.jmeno)}${c.user_id === stav.ja.user_id ? ' <small>ty</small>' : ''}${c.je_spravce ? ' <small>správce</small>' : ''}</span>
+              <span class="clen__narozky">${
+                c.narozeniny ? `narozeniny ${datumKratce(c.dalsi)}, ${c.za === 0 ? 'dnes' : zaKolik(c.dalsi)}` : 'narozeniny nevyplněné'
+              }</span>
+            </li>`
+            )
+            .join('')}
+        </ul>
+      </div>
+      <div class="bok">
+        <section class="sekce">
+          <h2 class="nadpis">Můj profil</h2>
+          <p class="drobne">Přihlášený(á) jako ${esc(stav.session.user.email)}</p>
+          <form class="formular" data-form="profil">
+            <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(stav.ja.jmeno)}" /></label>
+            <label class="pole"><span>Narozeniny, ostatní uvidí den a${NB}měsíc</span><input name="narozeniny" type="date" value="${esc(stav.ja.narozeniny ?? '')}" /></label>
+            ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
+            <div class="formular__tlacitka">
+              <button class="tl tl--plne" type="submit">Uložit profil</button>
+              <button type="button" class="tl tl--obrys" data-akce="odhlasit">Odhlásit se</button>
+            </div>
+          </form>
+        </section>
+        <section class="sekce pozvanka">
+          <h2 class="nadpis">Pozvat dalšího</h2>
+          <p>Pošli odkaz na tenhle web a${NB}kód rodiny. Účet si pak každý založí sám.</p>
+          ${
+            stav.ja.je_spravce
+              ? `<p class="kod">Kód rodiny: <code data-kod>načítám…</code></p>
+                 <div class="sekce--akce">
+                   <button type="button" class="tl tl--plne" data-akce="sdilet">Poslat pozvánku</button>
+                 </div>
+                 <form class="formular formular--radek" data-form="kod">
+                   <label class="pole"><span>Změnit kód</span><input name="kod" minlength="6" required autocomplete="off" /></label>
+                   <button class="tl tl--obrys" type="submit">Uložit kód</button>
+                 </form>`
+              : `<p>Kód zná správce rodiny${spravce ? ` (${esc(spravce.jmeno)})` : ''}.</p>`
+          }
+        </section>
+      </div>
+    </main>
+    ${navigace('')}`;
+}
+
+function obrazovkaHry() {
+  const hry = [
+    { nazev: 'Cornhole', popis: `Házení pytlíků na desku s${NB}dírou.` },
+    { nazev: 'Šipky', popis: 'Klasické šipky na terč.' },
+  ];
+  return `
+    ${horniLista(false, 'hry')}
+    <main class="stranka">
+      <h1 class="nadpis nadpis--velky">Hry</h1>
+      <p class="uvod">Hry, které hrajeme, když se sejdeme.</p>
+      <ul class="hry">
+        ${hry
           .map(
-            (c) => `
-          <li class="clen">
-            <span class="clen__jmeno">${esc(c.jmeno)}${c.je_spravce ? ' <small>správce</small>' : ''}</span>
-            <span class="clen__narozky">${
-              c.narozeniny ? `narozeniny ${datumKratce(c.dalsi)}, ${c.za === 0 ? 'dnes' : zaKolik(c.dalsi)}` : 'narozeniny nevyplněné'
-            }</span>
+            (h) => `
+          <li class="hra">
+            <span class="hra__nazev">${h.nazev}</span>
+            <span class="hra__popis">${h.popis}</span>
+            <span class="hra__stav">Připravujeme</span>
           </li>`
           )
           .join('')}
       </ul>
-      </div>
-      <section class="sekce pozvanka bok">
-        <h2 class="nadpis">Pozvat dalšího</h2>
-        <p>Pošli odkaz na tenhle web a${NB}kód rodiny. Účet si pak každý založí sám.</p>
-        ${
-          stav.ja.je_spravce
-            ? `<p class="kod">Kód rodiny: <code data-kod>načítám…</code></p>
-               <div class="sekce--akce">
-                 <button type="button" class="tl tl--plne" data-akce="sdilet">Poslat pozvánku</button>
-               </div>
-               <form class="formular formular--radek" data-form="kod">
-                 <label class="pole"><span>Změnit kód</span><input name="kod" minlength="6" required autocomplete="off" /></label>
-                 <button class="tl tl--obrys" type="submit">Uložit kód</button>
-               </form>`
-            : `<p>Kód zná správce rodiny${stav.clenove.find((c) => c.je_spravce) ? ` (${esc(stav.clenove.find((c) => c.je_spravce).jmeno)})` : ''}.</p>`
-        }
-      </section>
     </main>
-    ${navigace('rodina')}`;
-}
-
-function obrazovkaProfil() {
-  return `
-    ${horniLista()}
-    <main class="stranka stranka--formular">
-      <h1 class="nadpis nadpis--velky">Můj profil</h1>
-      <p class="uvod">Přihlášený(á) jako ${esc(stav.session.user.email)}</p>
-      <form class="formular" data-form="profil">
-        <label class="pole"><span>Jméno, jak ti říkáme</span><input name="jmeno" required maxlength="40" value="${esc(stav.ja.jmeno)}" /></label>
-        <label class="pole"><span>Narozeniny, ostatní uvidí den a${NB}měsíc</span><input name="narozeniny" type="date" value="${esc(stav.ja.narozeniny ?? '')}" /></label>
-        ${stav.chyba ? `<p class="chyba" role="alert">${esc(stav.chyba)}</p>` : ''}
-        <div class="formular__tlacitka">
-          <button class="tl tl--plne" type="submit">Uložit profil</button>
-        </div>
-      </form>
-      <section class="sekce">
-        <button type="button" class="tl tl--obrys" data-akce="odhlasit">Odhlásit se</button>
-      </section>
-    </main>
-    ${navigace('')}`;
+    ${navigace('hry')}`;
 }
 
 function obrazovkaNenalezeno() {
@@ -643,8 +665,8 @@ function render() {
   else if (casti[0] === 'akce' && casti[1]) html = obrazovkaAkce(casti[1]);
   else if (casti[0] === 'fotky' && casti[1] === 'nove') html = obrazovkaFormularFotek();
   else if (casti[0] === 'fotky') html = obrazovkaFotky();
-  else if (casti[0] === 'rodina') html = obrazovkaRodina();
-  else if (casti[0] === 'profil') html = obrazovkaProfil();
+  else if (casti[0] === 'hry') html = obrazovkaHry();
+  else if (casti[0] === 'rodina' || casti[0] === 'profil') html = obrazovkaRodina();
   else html = obrazovkaDomu();
 
   app.innerHTML = html;
