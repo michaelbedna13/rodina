@@ -47,11 +47,34 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* plocha za stránkou má barvu plakátu, aby Safari obarvil lištu
+     nahoře stejně. Obsah pod plakátem má vlastní bílé pozadí. */
+  background: var(--plocha, var(--papir));
+}
+#app {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+#app > main.stranka {
+  flex: 1;
+  width: 100%;
+  background: var(--papir);
+  /* bílá přes celou šířku okna, i když je obsah užší */
+  box-shadow: 0 0 0 100vmax var(--papir);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 body {
   margin: 0;
-  background: var(--papir);
   color: var(--cerna);
   font-family: var(--text);
   font-size: 1.125rem;
@@ -81,6 +104,7 @@ textarea {
 /* ---------- horní lišta ---------- */
 
 .lista {
+  width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -158,15 +182,6 @@ textarea {
   font-weight: 600;
   max-width: 34ch;
 }
-.plakat__vice {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  margin-top: var(--m1);
-  font-weight: 700;
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 2px;
-}
 .plakat--prazdny .plakat__misto {
   margin-top: var(--m2);
 }
@@ -227,68 +242,146 @@ textarea {
   }
 }
 
-.vzkaz {
-  margin-top: var(--m2);
-  max-width: 34rem;
+/* ---------- plakát na úvodu: celý vede do detailu ---------- */
+
+.plakat--klik {
+  position: relative;
 }
-.vzkaz__popis {
+.plakat__odkaz {
   display: block;
-  font-weight: 700;
-  font-size: 1rem;
-  margin-bottom: 0.3rem;
+  color: inherit;
+  text-decoration: none;
 }
-.vzkaz__radek {
+.plakat__odkaz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.plakat--klik .lista,
+.plakat--klik .plakat__odpoved {
+  position: relative;
+  z-index: 1;
+}
+.plakat__odkaz:focus-visible {
+  outline-offset: 8px;
+}
+.plakat__poznamka {
+  margin: var(--m4) 0 0;
+  font-weight: 600;
+}
+
+/* ---------- kdo přijde (detail akce) ---------- */
+
+.lide {
+  display: grid;
+  gap: var(--m3);
+  margin-top: var(--m3);
+}
+.lide__hlava {
   display: flex;
-  gap: 0.5rem;
+  align-items: baseline;
+  gap: var(--m1);
+  margin: 0 0 var(--m1);
+  font-weight: 700;
 }
-.vzkaz input {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--inkoust);
-  /* bílé pole s černým textem je čitelné na každé barvě plakátu */
-  background: var(--papir);
-  color: var(--cerna);
-  border-radius: 10px;
+.lide__pocet {
+  font-family: var(--titul);
+  font-weight: 900;
+  font-size: 3rem;
+  line-height: 0.8;
+  min-width: 1.6rem;
 }
-.vzkaz input::placeholder {
-  color: #6b6f74;
+.lide__jmena {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m1);
 }
-.vzkaz .tl--obrys {
-  border-color: var(--inkoust);
-  color: var(--inkoust);
+.lide__jmena li {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 2px solid var(--cerna);
+  font-weight: 600;
+}
+.lide--ano .lide__jmena li {
+  background: var(--cerna);
+  color: var(--papir);
+}
+.lide--nic .lide__jmena li {
+  border-color: var(--linka);
+  color: var(--seda);
+}
+.lide__jmena li.ja {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.lide__nikdo {
+  margin: 0;
+  color: var(--seda);
 }
 
-/* ---------- kdo přijde ---------- */
+/* ---------- chat ---------- */
 
-.kdo {
+.chat__zpravy {
   list-style: none;
   margin: var(--m3) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--m1);
-  max-width: 40rem;
+  gap: var(--m2);
 }
-.kdo__radek {
+.zprava {
+  padding: var(--m2);
+  border-radius: 16px;
+  background: #f1f2f4;
+  max-width: 34rem;
+}
+.zprava--moje {
+  justify-self: end;
+  background: var(--cerna);
+  color: var(--papir);
+}
+.zprava__hlava {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.zprava__hlava time {
+  opacity: 0.7;
+  margin-left: 0.3rem;
+}
+.zprava__text {
+  margin: 0.2rem 0 0;
+}
+.zprava__smazat {
+  margin-top: var(--m1);
+  font-size: 0.95rem;
+  color: inherit;
+  opacity: 0.75;
+}
+.chat__form {
   display: grid;
-  grid-template-columns: 2rem 1fr;
-  gap: 0.5rem;
-  align-items: baseline;
+  grid-template-columns: 1fr auto;
+  gap: var(--m1);
+  align-items: end;
+  margin-top: var(--m3);
 }
-.kdo__pocet {
-  font-family: var(--titul);
-  font-weight: 900;
-  font-size: 2rem;
-  line-height: 0.8;
+.chat__form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.7rem 0.85rem;
+  border: 2px solid var(--cerna);
+  border-radius: 12px;
+  background: var(--papir);
+  resize: vertical;
+  line-height: 1.4;
 }
-.kdo--ne,
-.kdo--nic {
-  opacity: 0.78;
+.chat__form textarea::placeholder {
+  color: #8a8e93;
 }
-.kdo i {
-  font-style: normal;
-  opacity: 0.85;
+.chat__form .tl {
+  min-height: 52px;
 }
 
 /* ---------- stránka ---------- */
@@ -659,6 +752,44 @@ textarea {
 .pole textarea::placeholder {
   color: #8a8e93;
 }
+.volba {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m1) var(--m3);
+  margin-top: 0.4rem;
+}
+.volba__moznost,
+.zaskrt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.volba__moznost input,
+.zaskrt input {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  accent-color: var(--cerna);
+}
+.pozvani__lide {
+  display: none;
+  margin-top: var(--m1);
+  padding: var(--m2);
+  border: 2px solid var(--linka);
+  border-radius: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0 var(--m2);
+}
+.pozvani__lide .drobne {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--m1);
+}
+.pozvani:has(input[value='ne']:checked) .pozvani__lide {
+  display: grid;
+}
 .pole-radek {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -745,6 +876,8 @@ textarea {
 }
 body:has(.vstup) {
   padding-bottom: 0;
+}
+html:has(.vstup) {
   background: #f2c230;
 }
 .vstup__nadpis {
@@ -953,10 +1086,12 @@ body:has(.vstup) {
   .rsvp--velka .rsvp__tl {
     min-height: 1.9em;
   }
-  .plakat__odpoved .vzkaz,
-  .plakat__odpoved .kdo {
-    max-width: none;
-    font-size: clamp(1.125rem, 1.1vw, 1.375rem);
+  /* v detailu stačí nižší plakát, ať jsou hned vidět lidi a chat */
+  .plakat--detail {
+    min-height: min(42rem, calc(100svh - 10rem));
+  }
+  .plakat--detail .plakat__nazev--kratky {
+    font-size: clamp(7rem, min(16vw, 30svh), 22rem);
   }
   .plakat--prazdny .plakat__obsah {
     display: block;
