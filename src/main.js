@@ -787,7 +787,7 @@ function render() {
     }
   }
   const akcePozadi = app.querySelector('.plakat')?.style.getPropertyValue('--pozadi');
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', akcePozadi || '#FFFFFF');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', akcePozadi || '#FAF8F3');
   if (akcePozadi) document.documentElement.style.setProperty('--plocha', akcePozadi);
   else document.documentElement.style.removeProperty('--plocha');
 

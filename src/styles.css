@@ -18,10 +18,13 @@
 }
 
 :root {
-  --papir: #ffffff;
-  --cerna: #000000;
-  --seda: #5f6368;
-  --linka: #d9dbde;
+  /* teplá lomená bílá a teple tmavý text, šedé tónované do stejného odstínu */
+  --papir: #faf8f3;
+  --cerna: #16130f;
+  --seda: #5f5b55;
+  --linka: #dedad2;
+  --povrch: #efece5;
+  --povrch-2: #e8e4dc;
   --chyba: #b3261e;
   --titul: 'Thunder', 'Arial Narrow', sans-serif;
   --text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
@@ -299,16 +302,16 @@ textarea {
   margin-top: var(--m2);
   border-radius: 999px;
   overflow: hidden;
-  background: #eceef0;
+  background: var(--povrch-2);
 }
 .lide__dil--ano {
   background: var(--pozadi, var(--cerna));
 }
 .lide__dil--nic {
-  background: #d9dbde;
+  background: var(--linka);
 }
 .lide__dil--ne {
-  background: #9aa0a6;
+  background: #a29c92;
 }
 .lide__legenda {
   margin: var(--m1) 0 0;
@@ -359,7 +362,7 @@ textarea {
 }
 .clovek--nic .clovek__stav {
   color: var(--seda);
-  background: #f1f2f4;
+  background: var(--povrch);
 }
 
 /* ---------- chat ---------- */
@@ -411,7 +414,7 @@ textarea {
   margin: 0;
   padding: 0.6rem 0.9rem;
   border-radius: 20px 20px 20px 6px;
-  background: #f1f2f4;
+  background: var(--povrch);
   line-height: 1.4;
 }
 .zprava--moje .zprava__bublina {
@@ -442,7 +445,7 @@ textarea {
   align-items: flex-end;
   gap: var(--m1);
   padding: var(--m1) var(--okraj) calc(var(--m1) + env(safe-area-inset-bottom));
-  box-shadow: 0 -12px 24px -16px rgb(0 0 0 / 0.2);
+  box-shadow: 0 -6px 20px -10px rgb(70 55 30 / 0.14);
   background: var(--papir);
 }
 .karta__psani textarea {
@@ -826,7 +829,7 @@ html.karta-otevrena body {
   gap: 0.75rem;
 }
 .album {
-  background: #f1f2f4;
+  background: var(--povrch);
   border-radius: 16px;
   padding: 1rem 1.1rem 0.6rem;
 }
@@ -1100,8 +1103,8 @@ html.karta-otevrena body {
   color: var(--inkoust, var(--papir));
 }
 .prepinac__nic input:checked + span {
-  border-color: #eceef0;
-  background: #eceef0;
+  border-color: var(--povrch-2);
+  background: var(--povrch-2);
   color: var(--seda);
 }
 .prepinac input:focus-visible + span {
@@ -1310,7 +1313,7 @@ html.karta-otevrena body {
   gap: 0 var(--m2);
   padding: var(--m2) var(--m3);
   border-radius: 16px;
-  background: #f1f2f4;
+  background: var(--povrch);
 }
 .hrac__jmeno {
   font-weight: 700;
@@ -1363,7 +1366,7 @@ html.karta-otevrena body {
   gap: 0;
   padding: 3px;
   border-radius: 999px;
-  background: #eceef0;
+  background: var(--povrch-2);
 }
 .prepinac--maly button {
   min-height: 40px;
@@ -1452,7 +1455,7 @@ html.karta-otevrena body {
   min-height: 56px;
   border: 0;
   border-radius: 12px;
-  background: #f1f2f4;
+  background: var(--povrch);
   font-family: var(--titul);
   font-weight: 700;
   font-size: 2rem;
@@ -1500,7 +1503,7 @@ html.karta-otevrena body {
   min-height: 64px;
   border: 0;
   border-radius: 16px;
-  background: #f1f2f4;
+  background: var(--povrch);
   color: var(--cerna);
   font-family: var(--titul);
   font-weight: 700;
@@ -1740,7 +1743,8 @@ html:has(.vstup) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--papir);
-  box-shadow: 0 -12px 28px -18px rgb(0 0 0 / 0.3);
+  /* stejná barva jako stránka, od obsahu ji odliší jen lehký teplý stín */
+  box-shadow: 0 -6px 20px -10px rgb(70 55 30 / 0.14);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
 }
