@@ -335,32 +335,29 @@ function radekAkce(a) {
   const ano = odpovediAkce(a.id).filter((o) => o.odpoved === 'ano').length;
   return `
     <li class="akce" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
-      <a class="akce__datum" href="#/akce/${a.id}">
-        <span class="akce__den">${a.datum.getDate()}.</span>
-        <span class="akce__mesic">${MESICE[a.datum.getMonth()]}</span>
-      </a>
-      <div class="akce__telo">
-        <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
-        <p class="akce__meta">${DNY[a.datum.getDay()]} ${cas(a.datum)}</p>
-        <p class="akce__meta">${stavOdpovedi(ano, moje)}${a.pro_vsechny === false ? `. Jen pro pozvané` : ''}</p>
-        ${moje ? '' : tlacitkaOdpovedi(a)}
-      </div>
+      <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
+      <p class="akce__kdy"><time datetime="${a.zacatek}">${DNY[a.datum.getDay()]} ${a.datum.getDate()}.${NB}${MESICE[a.datum.getMonth()]}${
+        rozdilDni(a.datum, new Date()) > 300 ? ` ${a.datum.getFullYear()}` : ''
+      }, ${cas(a.datum)}</time></p>
+      <p class="akce__meta">${stavOdpovedi(ano, moje)}${a.pro_vsechny === false ? `. Jen pro${NB}pozvané` : ''}</p>
+      ${moje ? '' : tlacitkaOdpovedi(a)}
     </li>`;
 }
 
 function kartaFotek(f) {
+  // album má barvu své akce, bez akce zůstane žluté
   const a = stav.akce.find((x) => x.id === f.akce_id);
+  const d = a && druh(a.druh);
   const muzeMazat = f.pridal === stav.ja.user_id || stav.ja.je_spravce;
   return `
-    <li class="album">
+    <li class="album" ${d ? `style="--pozadi:${d.barva};--inkoust:${d.inkoust}"` : ''}>
       <a class="album__odkaz" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
         <span class="album__nazev">${cz(f.nazev)}</span>
-        <span class="album__kde">Otevřít v${NB}${esc(sluzba(f.url))}</span>
+        <span class="album__kde">${esc(sluzba(f.url))}, ${esc(jmeno(f.pridal))}</span>
       </a>
-      <p class="album__meta">${a ? `${cz(a.nazev)}, ${datumKratce(a.datum)} ` : ''}Přidal(a) ${esc(jmeno(f.pridal))}</p>
       ${
         muzeMazat
-          ? `<button type="button" class="tl-text" data-akce="smazat-fotky" data-id="${f.id}">Smazat odkaz</button>`
+          ? `<button type="button" class="album__smazat" data-akce="smazat-fotky" data-id="${f.id}" aria-label="Smazat odkaz na ${esc(f.nazev)}">✕</button>`
           : ''
       }
     </li>`;

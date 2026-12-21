@@ -761,104 +761,121 @@ html.karta-otevrena body {
   cursor: pointer;
 }
 
-/* ---------- seznam akcí ---------- */
+/* ---------- seznam akcí: menší plakáty, celá plocha vede do detailu ---------- */
 
 .seznam-akci {
   list-style: none;
   margin: var(--m3) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--m3);
+  gap: var(--m2);
 }
 .akce {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  gap: 1rem;
-}
-.akce__datum {
+  position: relative;
   background: var(--pozadi);
   color: var(--inkoust);
-  text-decoration: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  border-radius: 14px;
-  font-family: var(--titul);
-  line-height: 0.85;
-  align-self: start;
-}
-.akce__den {
-  font-weight: 900;
-  font-size: 3.4rem;
-}
-.akce__mesic {
-  font-weight: 700;
-  font-size: 1.25rem;
+  border-radius: 20px;
+  padding: var(--m3);
 }
 .akce__nazev {
+  display: block;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.6rem;
-  line-height: 0.9;
+  font-size: 3.4rem;
+  line-height: 0.88;
+  color: inherit;
   text-decoration: none;
-  display: block;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.akce__nazev::after,
+.album__odkaz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+}
+.akce__kdy {
+  margin: var(--m1) 0 0;
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: 1.7rem;
+  line-height: 1;
 }
 .akce__meta {
-  margin: 0.3rem 0 0;
-  color: var(--seda);
+  margin: var(--m1) 0 0;
   font-size: 1rem;
 }
-.akce__meta b {
-  color: var(--cerna);
-}
 .akce .rsvp {
-  --inkoust: var(--cerna);
-  --pozadi: var(--papir);
-  max-width: 20rem;
+  position: relative;
+  z-index: 1;
+  margin-top: var(--m3);
 }
 
 /* ---------- fotky ---------- */
 
 .alba {
   list-style: none;
-  margin: 0;
+  margin: var(--m3) 0 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: var(--m2);
 }
 .album {
-  background: var(--povrch);
-  border-radius: 16px;
-  padding: 1rem 1.1rem 0.6rem;
+  --pozadi: #f2c230;
+  --inkoust: var(--cerna);
+  position: relative;
+  background: var(--pozadi);
+  color: var(--inkoust);
+  border-radius: 20px;
+  padding: var(--m3);
 }
 .album__odkaz {
   display: block;
+  color: inherit;
   text-decoration: none;
 }
 .album__nazev {
   display: block;
+  padding-right: 2rem;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.3rem;
+  font-size: 3rem;
   line-height: 0.9;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .album__kde {
-  display: inline-block;
-  margin-top: 0.4rem;
+  display: block;
+  margin-top: var(--m1);
+}
+.album__smazat {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
-.album__meta {
-  margin: 0.35rem 0 0;
-  color: var(--seda);
-  font-size: 1rem;
+.akce :focus-visible,
+.album :focus-visible {
+  outline-color: var(--inkoust);
 }
-.album .tl-text {
-  font-size: 0.95rem;
-  color: var(--seda);
+.akce__nazev:focus-visible,
+.album__odkaz:focus-visible {
+  outline: none;
+}
+.akce__nazev:focus-visible::after,
+.album__odkaz:focus-visible::after {
+  outline: 3px solid var(--inkoust);
+  outline-offset: -8px;
 }
 
 /* ---------- narozeniny a rodina ---------- */
@@ -2022,14 +2039,7 @@ html:has(.vstup) {
   .seznam-akci {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
-    column-gap: var(--m4);
-  }
-  .akce {
-    grid-template-columns: 6.5rem 1fr;
-    gap: var(--m3);
-  }
-  .akce__den {
-    font-size: 4rem;
+    align-items: start;
   }
 
   /* formuláře: nadpis vlevo, formulář vpravo */
@@ -2097,17 +2107,12 @@ html:has(.vstup) {
 }
 
 @media (hover: hover) {
+  .akce:hover,
   .album:hover {
-    background: #f6f6f7;
+    filter: brightness(0.96);
   }
-  .akce__nazev:hover,
-  .album__odkaz:hover .album__nazev {
-    text-decoration: underline;
-    text-decoration-thickness: 3px;
-    text-underline-offset: 0.12em;
-  }
-  .akce__datum:hover {
-    filter: brightness(0.94);
+  .album__smazat:hover {
+    background: color-mix(in oklch, var(--inkoust) 15%, transparent);
   }
 }
 
