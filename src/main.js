@@ -247,7 +247,7 @@ function chat(a) {
               </li>`;
               })
               .join('')}</ol>`
-          : `<p class="prazdno">Kdo veze dort, kdy se vyráží, kdo dorazí později. Napiš to sem.</p>`
+          : ''
       }
     </section>`;
 }
@@ -520,7 +520,7 @@ function kartaAkce(id) {
         ${prehledLidi(a)}
         <section class="sekce">
           <h2 class="nadpis">Fotky z${NB}akce</h2>
-          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
+          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : ''}
           <div class="sekce--akce karta__tlacitka">
             <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz na fotky</a>
             <button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>
