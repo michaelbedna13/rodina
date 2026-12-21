@@ -27,6 +27,7 @@ SQL je ve složce `supabase/migrations`. Pravidla přístupu (RLS):
 - akce zakládá, upravuje a maže jen správce; u akce volí, jestli je pro celou rodinu, nebo jen pro vybrané (nepozvaní ji nevidí),
 - odkaz na fotky upraví nebo smaže autor nebo správce,
 - chat u akce vidí a píše do něj jen ten, kdo akci vidí; zprávu smaže autor nebo správce,
+- hry (Cornhole, šipky) vidí a zapisuje kdokoli z rodiny; hru smaže ten, kdo ji založil, nebo správce,
 - odpověď na akci mění každý jen za sebe,
 - kód rodiny čte a mění jen správce.
 

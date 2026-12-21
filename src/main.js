@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles.css';
 import { SUPABASE_URL, SUPABASE_KEY, DRUHY } from './config.js';
+import { zapojHry, obrazovkaHry, obrazovkaNovaHra, obrazovkaHra, klikHry, odeslatHru, hlidejHru, klavesaHry } from './hry.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById('app');
@@ -16,6 +17,7 @@ const stav = {
   fotky: [],
   pozvanky: [],
   zpravy: [],
+  hry: [],
   nacteno: false,
   obnovaHesla: false,
   chyba: null,
@@ -117,15 +119,17 @@ async function nactiVse() {
     stav.nacteno = true;
     return;
   }
-  const [cl, ak, od, fo, po, zp] = await Promise.all([
+  const [cl, ak, od, fo, po, zp, hr] = await Promise.all([
     sb.from('rodina_clenove').select('*').order('jmeno'),
     sb.from('rodina_akce').select('*').order('zacatek'),
     sb.from('rodina_odpovedi').select('*'),
     sb.from('rodina_fotky').select('*').order('vytvoreno', { ascending: false }),
     sb.from('rodina_pozvanky').select('*'),
     sb.from('rodina_zpravy').select('*').order('vytvoreno'),
+    sb.from('rodina_hry').select('*').order('vytvoreno', { ascending: false }).limit(300),
   ]);
-  for (const r of [cl, ak, od, fo, po, zp]) if (r.error) throw r.error;
+  for (const r of [cl, ak, od, fo, po, zp, hr]) if (r.error) throw r.error;
+  stav.hry = hr.data;
   stav.pozvanky = po.data;
   stav.zpravy = zp.data;
   stav.clenove = cl.data;
@@ -698,32 +702,6 @@ function obrazovkaRodina() {
     ${navigace('')}`;
 }
 
-function obrazovkaHry() {
-  const hry = [
-    { nazev: 'Cornhole', popis: `Házení pytlíků na desku s${NB}dírou.` },
-    { nazev: 'Šipky', popis: 'Klasické šipky na terč.' },
-  ];
-  return `
-    ${horniLista(false, 'hry')}
-    <main class="stranka">
-      <h1 class="nadpis nadpis--velky">Hry</h1>
-      <p class="uvod">Hry, které hrajeme, když se sejdeme.</p>
-      <ul class="hry">
-        ${hry
-          .map(
-            (h) => `
-          <li class="hra">
-            <span class="hra__nazev">${h.nazev}</span>
-            <span class="hra__popis">${h.popis}</span>
-            <span class="hra__stav">Připravujeme</span>
-          </li>`
-          )
-          .join('')}
-      </ul>
-    </main>
-    ${navigace('hry')}`;
-}
-
 function obrazovkaNenalezeno() {
   return `
     ${horniLista()}
@@ -752,6 +730,8 @@ function render() {
   else if (casti[0] === 'akce' && casti[1]) html = kartaAkce(casti[1]);
   else if (casti[0] === 'fotky' && casti[1] === 'nove') html = obrazovkaFormularFotek();
   else if (casti[0] === 'fotky') html = obrazovkaFotky();
+  else if (casti[0] === 'hry' && (casti[1] === 'cornhole' || casti[1] === 'sipky')) html = obrazovkaNovaHra(casti[1]);
+  else if (casti[0] === 'hry' && casti[1] === 'hra') html = obrazovkaHra(casti[2]) ?? obrazovkaNenalezeno();
   else if (casti[0] === 'hry') html = obrazovkaHry();
   else if (casti[0] === 'rodina' || casti[0] === 'profil') html = obrazovkaRodina();
   else html = obrazovkaDomu();
@@ -782,6 +762,7 @@ function render() {
   else document.documentElement.style.removeProperty('--plocha');
 
   if (app.querySelector('[data-kod]')) nactiKod();
+  hlidejHru(stav.ja && casti[0] === 'hry' && casti[1] === 'hra' ? casti[2] : null);
 }
 
 async function nactiKod() {
@@ -816,6 +797,7 @@ function zavritKartu() {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && app.querySelector('.karta')) zavritKartu();
+  else klavesaHry(e);
 });
 
 // tažení karty dolů zavře kartu (jen když je obsah karty odscrollovaný nahoru)
@@ -910,6 +892,10 @@ app.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-akce]');
   if (!el) return;
   const { akce, id } = el.dataset;
+  if (akce.startsWith('hra-')) {
+    await klikHry(akce, el);
+    return;
+  }
 
   if (akce === 'rezim') {
     rezimPrihlaseni = el.dataset.rezim;
@@ -1085,6 +1071,9 @@ app.addEventListener('submit', async (ev) => {
       location.hash = `#/akce/${data.id}`;
       toast(id ? 'Změny uložené.' : radek.pro_vsechny ? 'Akce založená. Ostatní ji uvidí hned na úvodní stránce.' : 'Akce založená. Uvidí ji jen pozvaní.');
       return;
+    } else if (typ === 'nova-hra') {
+      await odeslatHru(form, d);
+      return;
     } else if (typ === 'zprava') {
       const text = d.text.trim();
       if (!text) return;
@@ -1149,7 +1138,7 @@ sb.auth.onAuthStateChange((udalost, session) => {
     return;
   }
   if (!session) {
-    Object.assign(stav, { ja: null, clenove: [], akce: [], odpovedi: [], fotky: [], pozvanky: [], zpravy: [], nacteno: false });
+    Object.assign(stav, { ja: null, clenove: [], akce: [], odpovedi: [], fotky: [], pozvanky: [], zpravy: [], hry: [], nacteno: false });
     render();
     return;
   }
@@ -1178,4 +1167,5 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && stav.ja && !formular) obnov();
 });
 
+zapojHry({ stav, sb, esc, horniLista, navigace, toast, render, chybaCesky, datumKratce, sklon, jmeno, jeSpravce });
 render();
