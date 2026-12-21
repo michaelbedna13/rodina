@@ -164,7 +164,6 @@ function odkazyMenu(aktivni, trida) {
 function horniLista(naPlakatu = false, aktivni = '') {
   return `
     <header class="lista ${naPlakatu ? 'lista--plakat' : ''}">
-      <a class="lista__znak" href="#/">Rodina</a>
       <nav class="lista__menu" aria-label="Hlavní menu">${odkazyMenu(aktivni, 'lista__polozka')}</nav>
       <a class="lista__ja" href="#/rodina" ${aktivni === 'rodina' ? 'aria-current="page"' : ''} aria-label="Rodina a můj profil">${esc(stav.ja?.jmeno ?? '')}</a>
     </header>`;
@@ -220,8 +219,8 @@ function chat(a) {
   const zpravy = stav.zpravy.filter((z) => z.akce_id === a.id);
   const kdy = (t) => {
     const d = new Date(t);
-    const dnes = rozdilDni(d, new Date());
-    return `${dnes === 0 ? 'dnes' : dnes === -1 ? 'včera' : datumKratce(d)} ${cas(d)}`;
+    const dny = rozdilDni(d, new Date());
+    return `${dny === 0 ? '' : dny === -1 ? 'včera ' : `${datumKratce(d)} `}${cas(d)}`;
   };
   return `
     <section class="sekce chat" id="chat">
@@ -229,28 +228,37 @@ function chat(a) {
       ${
         zpravy.length
           ? `<ol class="chat__zpravy">${zpravy
-              .map((z) => {
+              .map((z, i) => {
                 const moje = z.user_id === stav.ja.user_id;
+                const pred = zpravy[i - 1];
+                // navazující zpráva od stejného člověka do 10 minut: bez jména a obrázku
+                const navazuje = pred && pred.user_id === z.user_id && new Date(z.vytvoreno) - new Date(pred.vytvoreno) < 600000;
+                const kdo = jmeno(z.user_id);
                 return `
-              <li class="zprava ${moje ? 'zprava--moje' : ''}">
-                <p class="zprava__hlava"><b>${esc(jmeno(z.user_id))}</b> <time datetime="${z.vytvoreno}">${kdy(z.vytvoreno)}</time></p>
-                <p class="zprava__text">${esc(z.text).replace(/\n/g, '<br>')}</p>
-                ${
-                  moje
-                    ? `<button type="button" class="tl-text zprava__smazat" data-akce="smazat-zpravu" data-id="${z.id}">Smazat</button>`
-                    : ''
-                }
+              <li class="zprava ${moje ? 'zprava--moje' : ''} ${navazuje ? 'zprava--navazuje' : ''}">
+                ${moje ? '' : `<span class="zprava__avatar" aria-hidden="true">${navazuje ? '' : esc(kdo.trim().charAt(0).toUpperCase())}</span>`}
+                <div class="zprava__obsah">
+                  ${moje || navazuje ? '' : `<p class="zprava__kdo">${esc(kdo)}</p>`}
+                  <p class="zprava__bublina">${esc(z.text).replace(/\n/g, '<br>')}</p>
+                  <p class="zprava__cas"><time datetime="${z.vytvoreno}">${kdy(z.vytvoreno)}</time>${
+                    moje ? ` <button type="button" class="zprava__smazat" data-akce="smazat-zpravu" data-id="${z.id}">Smazat</button>` : ''
+                  }</p>
+                </div>
               </li>`;
               })
               .join('')}</ol>`
           : `<p class="prazdno">Kdo veze dort, kdy se vyráží, kdo dorazí později. Napiš to sem.</p>`
       }
-      <form class="chat__form" data-form="zprava" data-id="${a.id}">
-        <label class="sr" for="zprava-${a.id}">Zpráva</label>
-        <textarea id="zprava-${a.id}" name="text" rows="2" maxlength="1000" required placeholder="Napiš zprávu…"></textarea>
-        <button class="tl tl--plne" type="submit">Poslat</button>
-      </form>
     </section>`;
+}
+
+function psaniZpravy(a) {
+  return `
+    <form class="karta__psani" data-form="zprava" data-id="${a.id}">
+      <label class="sr" for="zprava-${a.id}">Zpráva do chatu</label>
+      <textarea id="zprava-${a.id}" name="text" rows="1" maxlength="1000" required placeholder="Napiš zprávu…" enterkeyhint="send"></textarea>
+      <button class="karta__poslat" type="submit" aria-label="Poslat">↑</button>
+    </form>`;
 }
 
 function tlacitkaOdpovedi(a, velka = false) {
@@ -274,8 +282,7 @@ function plakat(a, { detail = false } = {}) {
   const nazev = `<h1 class="plakat__nazev ${a.nazev.trim().length <= 9 ? 'plakat__nazev--kratky' : ''}">${cz(a.nazev)}</h1>
         <p class="plakat__kdy"><time datetime="${a.zacatek}"><span>${DNY[datum.getDay()]} ${datum.getDate()}.${NB}${MESICE[datum.getMonth()]}${
           datum.getFullYear() === new Date().getFullYear() ? '' : ` ${datum.getFullYear()}`
-        },</span> <span>${cas(datum)}</span></time></p>
-        ${a.misto ? `<p class="plakat__misto">${cz(a.misto)}</p>` : ''}`;
+        },</span> <span>${cas(datum)}</span></time></p>`;
   return `
     <section class="plakat ${detail ? 'plakat--detail' : 'plakat--klik'}" style="--pozadi:${d.barva};--inkoust:${d.inkoust}">
       ${horniLista(true, 'akce')}
@@ -319,7 +326,7 @@ function radekAkce(a) {
       </a>
       <div class="akce__telo">
         <a class="akce__nazev" href="#/akce/${a.id}">${cz(a.nazev)}</a>
-        <p class="akce__meta">${DNY[a.datum.getDay()]} ${cas(a.datum)}${a.misto ? `, ${cz(a.misto)}` : ''}</p>
+        <p class="akce__meta">${DNY[a.datum.getDay()]} ${cas(a.datum)}</p>
         <p class="akce__meta">${ano ? `${sklon(ano, 'Přijde', 'Přijdou', 'Přijde')} ${ano}` : 'Zatím nikdo nepotvrdil'}${
           moje ? `. Ty: <b>${moje.odpoved === 'ano' ? 'přijdeš' : 'nemůžeš'}</b>` : ''
         }</p>
@@ -511,7 +518,6 @@ function kartaAkce(id) {
       <div class="karta__telo">
         ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
         ${prehledLidi(a)}
-        ${chat(a)}
         <section class="sekce">
           <h2 class="nadpis">Fotky z${NB}akce</h2>
           ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : `<p class="prazdno">Až budou fotky, vlož sem odkaz na album.</p>`}
@@ -522,7 +528,9 @@ function kartaAkce(id) {
           </div>
           <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
         </section>
+        ${chat(a)}
       </div>
+      ${psaniZpravy(a)}
     </section>`;
 }
 
@@ -740,7 +748,7 @@ function render() {
   const stary = staraKarta && {
     id: staraKarta.dataset.karta,
     scroll: staraKarta.querySelector('.karta__telo').scrollTop,
-    zprava: staraKarta.querySelector('#chat textarea')?.value ?? '',
+    zprava: staraKarta.querySelector('.karta__psani textarea')?.value ?? '',
   };
   app.innerHTML = html;
   const karta = app.querySelector('.karta');
@@ -750,7 +758,7 @@ function render() {
       karta.classList.add('karta--stoji');
       app.querySelector('.karta-zavoj')?.classList.add('karta--stoji');
       karta.querySelector('.karta__telo').scrollTop = stary.scroll;
-      const pole = karta.querySelector('#chat textarea');
+      const pole = karta.querySelector('.karta__psani textarea');
       if (pole && stary.zprava) pole.value = stary.zprava;
     } else {
       karta.querySelector('.karta__zavrit').focus({ preventScroll: true });
@@ -795,23 +803,39 @@ function zavritKartu() {
   setTimeout(hotovo, 220);
 }
 
+app.addEventListener('input', (e) => {
+  if (!e.target.matches('.karta__psani textarea')) return;
+  e.target.style.height = 'auto';
+  e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
+});
+app.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && e.target.matches('.karta__psani textarea') && matchMedia('(pointer: fine)').matches) {
+    e.preventDefault();
+    e.target.form.requestSubmit();
+  }
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && app.querySelector('.karta')) zavritKartu();
   else klavesaHry(e);
 });
 
-// tažení karty dolů zavře kartu (jen když je obsah karty odscrollovaný nahoru)
+// tažení karty dolů zavře kartu (jen když je obsah karty odscrollovaný nahoru).
+// Karta jede přesně pod prstem, závoj průběžně slábne a po puštění karta
+// dojede rychlostí, jakou měl prst, místo aby skočila zpátky a teprve odjela.
 let tah = null;
 app.addEventListener(
   'touchstart',
   (e) => {
     const karta = e.target.closest('.karta');
-    if (!karta || e.touches.length !== 1) return;
+    if (!karta || e.touches.length !== 1 || karta.classList.contains('karta--odjizdi')) return;
+    if (matchMedia('(min-width: 900px)').matches) return; // na širokém displeji je karta uprostřed, ne vysunutá zespodu
     const telo = karta.querySelector('.karta__telo');
     if (e.target.closest('textarea, input')) return;
     const vHlave = e.target.closest('.karta__hlava');
     if (!vHlave && telo.scrollTop > 0) return;
-    tah = { karta, y0: e.touches[0].clientY, t0: Date.now(), dy: 0, aktivni: false };
+    const y = e.touches[0].clientY;
+    tah = { karta, zavoj: app.querySelector('.karta-zavoj'), y0: y, y, t: e.timeStamp, v: 0, dy: 0, aktivni: false };
   },
   { passive: true }
 );
@@ -819,35 +843,62 @@ app.addEventListener(
   'touchmove',
   (e) => {
     if (!tah) return;
-    const dy = e.touches[0].clientY - tah.y0;
+    const y = e.touches[0].clientY;
     if (!tah.aktivni) {
-      if (dy < 6) {
-        if (dy < -6) tah = null; // táhne nahoru, nechat scrollovat
+      const posun = y - tah.y0;
+      if (posun < 8) {
+        if (posun < -8) tah = null; // táhne nahoru, nechat scrollovat
         return;
       }
+      // karta se začne hýbat až odsud, takže neposkočí o práh
       tah.aktivni = true;
-      tah.karta.classList.add('karta--tazena');
+      tah.y0 = y;
+      tah.vyska = tah.karta.offsetHeight;
+      tah.karta.classList.add('karta--tazena', 'karta--stoji');
+      if (tah.zavoj) tah.zavoj.style.animation = 'none';
     }
     e.preventDefault();
-    tah.dy = Math.max(0, dy);
-    tah.karta.style.transform = `translateY(${tah.dy}px)`;
+    const dt = Math.max(1, e.timeStamp - tah.t);
+    tah.v = 0.8 * ((y - tah.y) / dt) + 0.2 * tah.v; // px/ms, vyhlazené
+    tah.y = y;
+    tah.t = e.timeStamp;
+    tah.dy = Math.max(0, y - tah.y0);
+    tah.karta.style.transform = `translate3d(0, ${tah.dy}px, 0)`;
+    if (tah.zavoj) tah.zavoj.style.opacity = String(1 - Math.min(1, tah.dy / tah.vyska));
   },
   { passive: false }
 );
-app.addEventListener('touchend', () => {
+function pustitKartu() {
   if (!tah) return;
-  const { karta, dy, t0, aktivni } = tah;
+  const { karta, zavoj, dy, v, vyska, aktivni } = tah;
   tah = null;
   if (!aktivni) return;
   karta.classList.remove('karta--tazena');
-  const rychlost = dy / Math.max(1, Date.now() - t0);
-  if (dy > 120 || (dy > 40 && rychlost > 0.6)) {
+  const zavrit = v > 0.45 || (dy > vyska * 0.3 && v > -0.1);
+  if (!zavrit) {
+    // zpátky nahoru s pružným dojezdem
+    karta.style.transition = 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)';
     karta.style.transform = '';
-    zavritKartu();
-  } else {
-    karta.style.transform = '';
+    if (zavoj) {
+      zavoj.style.transition = 'opacity 0.35s ease';
+      zavoj.style.opacity = '';
+    }
+    return;
   }
-});
+  // dojezd: trvá tak dlouho, jak by trvala zbývající dráha rychlostí prstu (150 až 300 ms)
+  const zbyva = vyska - dy;
+  const ms = Math.round(Math.min(300, Math.max(150, zbyva / Math.max(v, 1.2))));
+  karta.classList.add('karta--odjizdi', 'karta--z-tahu');
+  karta.style.transition = `transform ${ms}ms cubic-bezier(0.25, 0.8, 0.4, 1)`;
+  karta.style.transform = `translate3d(0, ${vyska + 20}px, 0)`;
+  if (zavoj) {
+    zavoj.style.transition = `opacity ${ms}ms linear`;
+    zavoj.style.opacity = '0';
+  }
+  setTimeout(() => (kartaZAplikace ? history.back() : (location.hash = '#/')), ms);
+}
+app.addEventListener('touchend', pustitKartu);
+app.addEventListener('touchcancel', pustitKartu);
 
 /* ---------- akce uživatele ---------- */
 
@@ -1083,9 +1134,8 @@ app.addEventListener('submit', async (ev) => {
       form.reset();
       render();
       const telo = app.querySelector('.karta__telo');
-      const posledni = app.querySelector('.chat__zpravy li:last-child');
-      if (telo && posledni) telo.scrollTop += posledni.getBoundingClientRect().bottom - telo.getBoundingClientRect().bottom + 24;
-      app.querySelector('#chat .chat__form textarea')?.focus({ preventScroll: true });
+      if (telo) telo.scrollTo({ top: telo.scrollHeight, behavior: 'smooth' });
+      app.querySelector('.karta__psani textarea')?.focus({ preventScroll: true });
       return;
     } else if (typ === 'fotky') {
       const url = d.url.trim();

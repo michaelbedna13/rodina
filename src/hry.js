@@ -12,6 +12,8 @@ export function zapojHry(kontext) {
 export const TYMY = [
   { nazev: 'Modří', koho: 'Modré', barva: '#3550F0', inkoust: '#FFFFFF' },
   { nazev: 'Červení', koho: 'Červené', barva: '#D62B26', inkoust: '#FFFFFF' },
+  { nazev: 'Zelení', koho: 'Zelené', barva: '#0A7F3F', inkoust: '#FFFFFF' },
+  { nazev: 'Žlutí', koho: 'Žluté', barva: '#F2C230', inkoust: '#000000' },
 ];
 const NAZVY = { cornhole: 'Cornhole', sipky: 'Šipky' };
 
@@ -19,34 +21,99 @@ const NAZVY = { cornhole: 'Cornhole', sipky: 'Šipky' };
 let vstupHra = null;
 let vstupCornhole = [];
 let vstupSipky = '';
+let vstupHod = []; // šipky aktuálního náhozu: { n, x }
+let nasobek = 1;
+let rezimSipek = localStorage.getItem('rodina-sipky-rezim') === 'soucet' ? 'soucet' : 'sipky';
 function novyVstup(id) {
   vstupHra = id;
-  vstupCornhole = [
-    { deska: 0, dira: 0 },
-    { deska: 0, dira: 0 },
-  ];
+  vstupCornhole = TYMY.map(() => ({ deska: 0, dira: 0 }));
   vstupSipky = '';
+  vstupHod = [];
+  nasobek = 1;
 }
 
 /* ---------- výpočty ---------- */
 
-// cornhole: body za kolo = deska 1, díra 3; tým s víc body dostane jen rozdíl
+const hodnota = (d) => d.n * d.x;
+const popisSipky = (d) => (d.n === 0 ? '0' : d.n === 25 ? (d.x === 2 ? 'Bull' : '25') : `${['', '', 'D', 'T'][d.x]}${d.n}`);
+
+// všechny možné šipky, od nejvyšší
+const VSECHNY = [];
+for (let n = 20; n >= 1; n--) VSECHNY.push({ n, x: 3 });
+VSECHNY.push({ n: 25, x: 2 });
+for (let n = 20; n >= 1; n--) VSECHNY.push({ n, x: 2 });
+VSECHNY.push({ n: 25, x: 1 });
+for (let n = 20; n >= 1; n--) VSECHNY.push({ n, x: 1 });
+VSECHNY.sort((a, b) => hodnota(b) - hodnota(a) || b.x - a.x);
+// oblíbené doubly na zavření
+const DOUBLY = [20, 16, 18, 12, 10, 8, 14, 6, 4, 2, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1, 25].map((n) => ({ n, x: 2 }));
+
+// čím zavřít: nejmíň šipek; na konci oblíbený double, před ním jistá čísla
+function nastav(zbytek, sipek) {
+  // jednou šipkou: radši single než triple
+  if (sipek === 1) {
+    if (zbytek <= 20 || zbytek === 25) return [{ n: zbytek, x: 1 }];
+    if (zbytek % 3 === 0 && zbytek <= 60) return [{ n: zbytek / 3, x: 3 }];
+    if (zbytek % 2 === 0 && zbytek <= 40) return [{ n: zbytek / 2, x: 2 }];
+    if (zbytek === 50) return [{ n: 25, x: 2 }];
+    return null;
+  }
+  for (const p of VSECHNY) {
+    const v = hodnota(p);
+    if (v >= zbytek) continue;
+    const dal = nastav(zbytek - v, sipek - 1);
+    if (dal) return [p, ...dal];
+  }
+  return null;
+}
+export function zavreni(zbyva, sipek, double) {
+  if (zbyva <= 0 || zbyva > 180 || sipek < 1) return null;
+  for (let pocet = 1; pocet <= sipek; pocet++) {
+    if (!double) {
+      const cesta = pocet === 1 ? nastav(zbyva, 1) : nastav(zbyva, pocet);
+      if (cesta) return cesta.map(popisSipky).join(' ');
+      continue;
+    }
+    for (const d of DOUBLY) {
+      const zbytek = zbyva - hodnota(d);
+      if (zbytek < 0) continue;
+      if (zbytek === 0) {
+        if (pocet === 1) return popisSipky(d);
+        continue;
+      }
+      if (pocet === 1) continue;
+      const pred = nastav(zbytek, pocet - 1);
+      if (pred) return [...pred, d].map(popisSipky).join(' ');
+    }
+  }
+  return null;
+}
+
+// cornhole: body za kolo = deska 1, díra 3. Kolo vyhraje tým s nejvíc body
+// a připíše si jen náskok před druhým nejlepším (u dvou týmů klasický rozdíl).
+export function vyhodnotKolo(b) {
+  const poradi = b.map((x, i) => [x, i]).sort((x, y) => y[0] - x[0]);
+  const naskok = poradi[0][0] - poradi[1][0];
+  return naskok > 0 ? { tym: poradi[0][1], naskok } : { tym: null, naskok: 0 };
+}
 export function skoreCornhole(hra) {
-  const body = [0, 0];
+  const n = hra.nastaveni.tymy.length;
+  const body = Array(n).fill(0);
   const kola = hra.kola.map((k) => {
-    const b = k.map((t) => t.deska + 3 * t.dira);
-    const rozdil = b[0] - b[1];
-    if (rozdil > 0) body[0] += rozdil;
-    else body[1] -= rozdil;
-    return { b, rozdil, stav: [...body] };
+    const b = k.slice(0, n).map((t) => t.deska + 3 * t.dira);
+    const { tym, naskok } = vyhodnotKolo(b);
+    if (tym !== null) body[tym] += naskok;
+    return { b, tym, naskok, stav: [...body] };
   });
   return { body, kola };
 }
 
+// vyhrává tým, který dosáhl cíle a má víc než všichni ostatní
 function vitezCornhole(hra, body) {
-  if (Math.max(...body) >= hra.nastaveni.cil && body[0] !== body[1]) return body[0] > body[1] ? 0 : 1;
-  return null;
+  const { tym, naskok } = vyhodnotKolo(body);
+  return tym !== null && naskok > 0 && body[tym] >= hra.nastaveni.cil ? tym : null;
 }
+const druhyNejlepsi = (body, i) => Math.max(...body.filter((_, j) => j !== i));
 
 // šipky: každý začíná na 301/501, odečítá součet tří šipek, přehození se nepočítá
 export function stavSipek(hra) {
@@ -113,8 +180,9 @@ const jmena = (hraci) => hraci.map((h) => c.esc(h.jmeno)).join(', ');
 function popisHry(hra) {
   if (hra.hra === 'cornhole') {
     const { body } = skoreCornhole(hra);
-    const [a, b] = hra.nastaveni.tymy;
-    return `${c.esc(a.nazev)} <b>${body[0]}${NB}:${NB}${body[1]}</b> ${c.esc(b.nazev)}`;
+    const tymy = hra.nastaveni.tymy;
+    if (tymy.length === 2) return `${c.esc(tymy[0].nazev)} <b>${body[0]}${NB}:${NB}${body[1]}</b> ${c.esc(tymy[1].nazev)}`;
+    return tymy.map((t, i) => `${c.esc(t.nazev)}${NB}<b>${body[i]}</b>`).join(', ');
   }
   const s = stavSipek(hra);
   return `${hra.nastaveni.start}: ${hra.nastaveni.hraci
@@ -181,12 +249,12 @@ export function obrazovkaHry() {
         <div class="hry">
           <a class="hra" href="#/hry/cornhole">
             <span class="hra__nazev">Cornhole</span>
-            <span class="hra__popis">Dva týmy, pytlíky na desku. Hraje se do 21.</span>
+            <span class="hra__popis">Dva až čtyři týmy, pytlíky na desku a&nbsp;do díry.</span>
             <span class="hra__start">Nová hra</span>
           </a>
           <a class="hra" href="#/hry/sipky">
             <span class="hra__nazev">Šipky</span>
-            <span class="hra__popis">301 nebo 501, každý sám za sebe.</span>
+            <span class="hra__popis">301, 501 nebo 701, každý sám za sebe.</span>
             <span class="hra__start">Nová hra</span>
           </a>
         </div>
@@ -225,6 +293,14 @@ export function obrazovkaNovaHra(druh) {
         <h1 class="nadpis nadpis--velky">Cornhole</h1>
         <form class="formular" data-form="nova-hra" data-hra="cornhole">
           <fieldset class="pole">
+            <legend>Počet týmů</legend>
+            <span class="prepinac prepinac--pocet" role="radiogroup">
+              ${[2, 3, 4]
+                .map((n) => `<label><input type="radio" name="pocet" value="${n}" ${n === 2 ? 'checked' : ''} /><span>${n}</span></label>`)
+                .join('')}
+            </span>
+          </fieldset>
+          <fieldset class="pole">
             <legend>Kdo hraje za koho</legend>
             <ul class="volba-tymu">
               ${clenove
@@ -236,7 +312,7 @@ export function obrazovkaNovaHra(druh) {
                     <label class="prepinac__nic"><input type="radio" name="tym-${cl.user_id}" value="" checked /><span>Nehraje</span></label>
                     ${TYMY.map(
                       (t, i) =>
-                        `<label style="--pozadi:${t.barva};--inkoust:${t.inkoust}"><input type="radio" name="tym-${cl.user_id}" value="${i}" /><span>${t.nazev}</span></label>`
+                        `<label class="tym-${i}" style="--pozadi:${t.barva};--inkoust:${t.inkoust}"><input type="radio" name="tym-${cl.user_id}" value="${i}" /><span>${t.nazev}</span></label>`
                     ).join('')}
                   </span>
                 </li>`
@@ -247,17 +323,13 @@ export function obrazovkaNovaHra(druh) {
           <div class="pole-radek pole-radek--pul">
             ${TYMY.map(
               (t, i) =>
-                `<label class="pole"><span>Hosté za ${t.koho}</span><input name="hoste-${i}" maxlength="120" placeholder="jména, čárkou" autocomplete="off" /></label>`
+                `<label class="pole tym-${i}"><span>Hosté za ${t.koho}</span><input name="hoste-${i}" maxlength="120" placeholder="jména, čárkou" autocomplete="off" /></label>`
             ).join('')}
           </div>
-          <fieldset class="pole">
-            <legend>Hraje se do</legend>
-            <div class="volba">
-              ${[11, 15, 21]
-                .map((n) => `<label class="volba__moznost"><input type="radio" name="cil" value="${n}" ${n === 21 ? 'checked' : ''} /> ${n} bodů</label>`)
-                .join('')}
-            </div>
-          </fieldset>
+          <label class="pole pole--cil">
+            <span>Hraje se do (bodů)</span>
+            <input name="cil" type="number" inputmode="numeric" min="1" max="999" step="1" value="21" required />
+          </label>
           ${chyba}
           <div class="formular__tlacitka">
             <button class="tl tl--plne" type="submit">Začít hru</button>
@@ -285,11 +357,12 @@ export function obrazovkaNovaHra(druh) {
           <div class="volba">
             <label class="volba__moznost"><input type="radio" name="start" value="301" checked /> 301</label>
             <label class="volba__moznost"><input type="radio" name="start" value="501" /> 501</label>
+            <label class="volba__moznost"><input type="radio" name="start" value="701" /> 701</label>
           </div>
         </fieldset>
         <label class="zaskrt zaskrt--s-popisem">
           <input type="checkbox" name="double" />
-          <span>Ukončit doublem <small>Poslední šipka musí trefit double. Pro začátečníky nechat vypnuté.</small></span>
+          <span>Zavírat doublem <small>Poslední šipka musí trefit double nebo bull. Pro začátečníky nechat vypnuté.</small></span>
         </label>
         <p class="drobne">Pořadí hráčů se náhodně zamíchá.</p>
         ${chyba}
@@ -338,8 +411,8 @@ function hraCornhole(hra) {
   const hotovo = hra.stav === 'hotovo';
   const vitezIndex = hotovo ? vitezCornhole(hra, body) : null;
   const v = vstupCornhole;
-  const bodyKola = v.map((t) => t.deska + 3 * t.dira);
-  const rozdil = bodyKola[0] - bodyKola[1];
+  const bodyKola = tymy.map((_, i) => v[i].deska + 3 * v[i].dira);
+  const kolo = vyhodnotKolo(bodyKola);
   const pocitadlo = (tym, co, popis) => {
     const hodnota = v[tym][co];
     const plno = v[tym].deska + v[tym].dira >= 4;
@@ -352,7 +425,7 @@ function hraCornhole(hra) {
       </div>`;
   };
   return `
-    <section class="skore">
+    <section class="skore" style="--tymu:${tymy.length}">
       ${tymy
         .map(
           (t, i) => `
@@ -367,10 +440,10 @@ function hraCornhole(hra) {
     <p class="skore__info">Hraje se do ${cil}. ${hotovo ? `Odehráno ${kola.length} ${c.sklon(kola.length, 'kolo', 'kola', 'kol')}.` : `Kolo ${kola.length + 1}.`}</p>
     ${
       hotovo
-        ? koncovka(hra, `Vyhráli <b>${c.esc(tymy[vitezIndex].nazev)}</b> ${body[vitezIndex]}${NB}:${NB}${body[1 - vitezIndex]}`)
+        ? koncovka(hra, `Vyhráli <b>${c.esc(tymy[vitezIndex].nazev)}</b> ${body[vitezIndex]}${NB}:${NB}${druhyNejlepsi(body, vitezIndex)}`)
         : `
     <section class="kolo">
-      <div class="kolo__tymy">
+      <div class="kolo__tymy" style="--tymu:${tymy.length}">
         ${tymy
           .map(
             (t, i) => `
@@ -384,9 +457,9 @@ function hraCornhole(hra) {
           .join('')}
       </div>
       <p class="kolo__vysledek">${
-        rozdil === 0
+        kolo.tym === null
           ? 'Kolo nastejno, nikdo nic nezíská.'
-          : `Kolo pro ${c.esc(TYMY[rozdil > 0 ? 0 : 1].koho)}: <b>+${Math.abs(rozdil)}</b>`
+          : `Kolo pro ${c.esc(TYMY[kolo.tym].koho)}: <b>+${kolo.naskok}</b>`
       }</p>
       <button type="button" class="tl tl--plne tl--siroke" data-akce="hra-zapsat-kolo" data-id="${hra.id}">Zapsat kolo</button>
     </section>`
@@ -403,9 +476,9 @@ function hraCornhole(hra) {
             .map(
               (k, i) => `<li>
             <span class="kola__cislo">${i + 1}.</span>
-            <span class="kola__body">${k.b[0]}${NB}:${NB}${k.b[1]}</span>
-            <span class="kola__pro">${k.rozdil === 0 ? 'nastejno' : `${c.esc(tymy[k.rozdil > 0 ? 0 : 1].nazev)} +${Math.abs(k.rozdil)}`}</span>
-            <span class="kola__stav">${k.stav[0]}${NB}:${NB}${k.stav[1]}</span>
+            <span class="kola__body">${k.b.join(`${NB}:${NB}`)}</span>
+            <span class="kola__pro">${k.tym === null ? 'nastejno' : `${c.esc(tymy[k.tym].nazev)} +${k.naskok}`}</span>
+            <span class="kola__stav">${k.stav.join(`${NB}:${NB}`)}</span>
           </li>`
             )
             .reverse()
@@ -421,24 +494,30 @@ function hraSipky(hra) {
   const { hraci, double } = hra.nastaveni;
   const hotovo = hra.stav === 'hotovo';
   const naTahu = s.naTahu;
+  const soucetHodu = vstupHod.reduce((x, d) => x + hodnota(d), 0);
+  const zbyvaTed = s.zbyva[naTahu] - (rezimSipek === 'sipky' ? soucetHodu : 0);
+  const rada = hotovo ? null : zavreni(zbyvaTed, rezimSipek === 'sipky' ? 3 - vstupHod.length : 3, double);
   return `
     <ol class="hraci">
       ${hraci
         .map((h, i) => {
           const posledni = s.nahozy[i][s.nahozy[i].length - 1];
           const trida = hotovo ? (s.vitez === i ? 'hrac--vitez' : '') : naTahu === i ? 'hrac--natahu' : '';
+          const naposled = posledni
+            ? posledni.bust
+              ? `přehodil(a)${posledni.sipky ? ` (${posledni.sipky.join(' ')})` : ''}`
+              : `${posledni.body}${posledni.sipky ? ` (${posledni.sipky.join(' ')})` : ''}`
+            : '';
           return `
         <li class="hrac ${trida}">
           <span class="hrac__jmeno">${c.esc(h.jmeno)}</span>
-          <span class="hrac__zbyva">${s.zbyva[i]}</span>
-          <span class="hrac__info">${
-            posledni ? `naposled ${posledni.bust ? 'přehodil(a)' : posledni.body}, průměr ${s.prumer[i]}` : 'zatím neházel(a)'
-          }</span>
+          <span class="hrac__zbyva">${!hotovo && naTahu === i ? zbyvaTed : s.zbyva[i]}</span>
+          <span class="hrac__info">${posledni ? `naposled ${naposled}, průměr ${s.prumer[i]}` : 'zatím neházel(a)'}</span>
         </li>`;
         })
         .join('')}
     </ol>
-    <p class="skore__info">${hra.nastaveni.start}${double ? ', konec doublem' : ''}. ${
+    <p class="skore__info">${hra.nastaveni.start}, ${double ? 'zavírá se doublem' : 'zavírá se čímkoli'}. ${
       hotovo ? `Odehráno ${Math.ceil(hra.kola.length / hraci.length)} kol.` : `Kolo ${Math.floor(hra.kola.length / hraci.length) + 1}.`
     }</p>
     ${
@@ -446,7 +525,53 @@ function hraSipky(hra) {
         ? koncovka(hra, `Vyhrává <b>${c.esc(hraci[s.vitez].jmeno)}</b>`)
         : `
     <section class="zadani">
-      <p class="zadani__kdo">Hází <b>${c.esc(hraci[naTahu].jmeno)}</b>, zbývá ${s.zbyva[naTahu]}</p>
+      <div class="zadani__hlava">
+        <p class="zadani__kdo">Hází <b>${c.esc(hraci[naTahu].jmeno)}</b></p>
+        <div class="prepinac prepinac--maly" role="radiogroup" aria-label="Jak zapisovat">
+          <button type="button" role="radio" aria-checked="${rezimSipek === 'sipky'}" data-akce="hra-rezim" data-rezim="sipky">Po šipkách</button>
+          <button type="button" role="radio" aria-checked="${rezimSipek === 'soucet'}" data-akce="hra-rezim" data-rezim="soucet">Součet</button>
+        </div>
+      </div>
+      ${rada ? `<p class="zadani__rada">Zavřeš: <b>${rada}</b></p>` : ''}
+      ${rezimSipek === 'sipky' ? zadaniPoSipkach(hra) : zadaniSouctem(hra)}
+      ${hra.kola.length ? `<button type="button" class="tl-text" data-akce="hra-zpet" data-id="${hra.id}">Vrátit poslední nához</button>` : ''}
+    </section>`
+    }`;
+}
+
+function zadaniPoSipkach(hra) {
+  const sloty = [0, 1, 2]
+    .map((i) => {
+      const d = vstupHod[i];
+      return `<span class="sipka ${d ? 'sipka--hozena' : ''} ${i === vstupHod.length ? 'sipka--ted' : ''}">${d ? popisSipky(d) : `${i + 1}.`}</span>`;
+    })
+    .join('');
+  const tlNasobek = (x, text) =>
+    `<button type="button" class="nasobek" data-akce="hra-nasobek" data-x="${x}" aria-pressed="${nasobek === x}">${text}</button>`;
+  return `
+    <div class="sipky-vstup" aria-live="polite">${sloty}</div>
+    <div class="nasobky">
+      ${tlNasobek(1, 'Single')}${tlNasobek(2, 'Double')}${tlNasobek(3, 'Triple')}
+    </div>
+    <div class="terc">
+      ${Array.from({ length: 20 }, (_, i) => i + 1)
+        .map((n) => `<button type="button" class="terc__tl" data-akce="hra-sipka" data-n="${n}" data-id="${hra.id}">${n}</button>`)
+        .join('')}
+      <button type="button" class="terc__tl terc__tl--siroke" data-akce="hra-sipka" data-n="25" data-id="${hra.id}" ${nasobek === 3 ? 'disabled' : ''}>${
+        nasobek === 2 ? 'Bull 50' : 'Bull 25'
+      }</button>
+      <button type="button" class="terc__tl terc__tl--siroke" data-akce="hra-sipka" data-n="0" data-id="${hra.id}">Mimo</button>
+      <button type="button" class="terc__tl" data-akce="hra-zpet-sipka" ${vstupHod.length ? '' : 'disabled'} aria-label="Smazat poslední šipku">⌫</button>
+    </div>
+    ${
+      vstupHod.length
+        ? `<button type="button" class="tl tl--plne tl--siroke" data-akce="hra-zapsat-sipky" data-id="${hra.id}">Zapsat ${vstupHod.length} ${c.sklon(vstupHod.length, 'šipku', 'šipky', 'šipek')}</button>`
+        : '<p class="zadani__napoveda">Po třetí šipce se nához zapíše sám.</p>'
+    }`;
+}
+
+function zadaniSouctem(hra) {
+  return `
       <output class="zadani__cislo ${vstupSipky ? '' : 'zadani__cislo--prazdne'}" aria-live="polite">${vstupSipky || '0'}</output>
       <p class="zadani__napoveda">Součet všech tří šipek</p>
       <div class="klavesnice">
@@ -456,10 +581,7 @@ function hraSipky(hra) {
         <button type="button" class="klavesnice__tl klavesnice__tl--mensi" data-akce="hra-smazat-cislo" aria-label="Smazat číslici">⌫</button>
         <button type="button" class="klavesnice__tl" data-akce="hra-cislo" data-n="0">0</button>
         <button type="button" class="klavesnice__tl klavesnice__tl--zapsat" data-akce="hra-zapsat-hod" data-id="${hra.id}">Zapsat</button>
-      </div>
-      ${hra.kola.length ? `<button type="button" class="tl-text" data-akce="hra-zpet" data-id="${hra.id}">Vrátit poslední hod</button>` : ''}
-    </section>`
-    }`;
+      </div>`;
 }
 
 /* ---------- akce ---------- */
@@ -478,9 +600,36 @@ export async function klikHry(akce, el) {
   }
 
   if (akce === 'hra-zapsat-kolo' && hra) {
-    const kolo = vstupCornhole.map((t) => ({ ...t }));
+    const kolo = vstupCornhole.slice(0, hra.nastaveni.tymy.length).map((t) => ({ ...t }));
     novyVstup(hra.id);
     await ulozKola(hra, [...hra.kola, kolo]);
+    return;
+  }
+
+  if (akce === 'hra-rezim') {
+    rezimSipek = el.dataset.rezim;
+    localStorage.setItem('rodina-sipky-rezim', rezimSipek);
+    vstupHod = [];
+    vstupSipky = '';
+    c.render();
+    return;
+  }
+  if (akce === 'hra-nasobek') {
+    nasobek = Number(el.dataset.x);
+    c.render();
+    return;
+  }
+  if (akce === 'hra-sipka' && hra) {
+    await hodSipkou(hra, Number(el.dataset.n));
+    return;
+  }
+  if (akce === 'hra-zpet-sipka') {
+    vstupHod.pop();
+    c.render();
+    return;
+  }
+  if (akce === 'hra-zapsat-sipky' && hra) {
+    await zapsatSipky(hra, false);
     return;
   }
 
@@ -540,6 +689,30 @@ function zadejCislici(n) {
   c.render();
 }
 
+async function hodSipkou(hra, n) {
+  const x = n === 0 ? 1 : n === 25 ? Math.min(nasobek, 2) : nasobek;
+  vstupHod.push({ n, x });
+  nasobek = 1;
+  const s = stavSipek(hra);
+  const zbyva = s.zbyva[s.naTahu] - vstupHod.reduce((a, d) => a + hodnota(d), 0);
+  const posledni = vstupHod[vstupHod.length - 1];
+  const double = hra.nastaveni.double;
+  const bust = zbyva < 0 || (double && zbyva === 1) || (double && zbyva === 0 && posledni.x !== 2);
+  if (bust || zbyva === 0 || vstupHod.length === 3) await zapsatSipky(hra, bust);
+  else c.render();
+}
+
+async function zapsatSipky(hra, bust) {
+  const s = stavSipek(hra);
+  const hrac = s.naTahu;
+  const sipky = vstupHod.map(popisSipky);
+  const body = vstupHod.reduce((a, d) => a + hodnota(d), 0);
+  vstupHod = [];
+  nasobek = 1;
+  const ok = await ulozKola(hra, [...hra.kola, { hrac, body, bust, sipky }]);
+  if (ok && bust) c.toast(`Přehozeno, ${hra.nastaveni.hraci[hrac].jmeno} zůstává na ${s.zbyva[hrac]}.`);
+}
+
 async function zapsatHod(hra) {
   const s = stavSipek(hra);
   const hrac = s.naTahu;
@@ -557,7 +730,7 @@ async function zapsatHod(hra) {
 
 // na počítači jde psát čísla z klávesnice
 export function klavesaHry(e) {
-  if (!document.querySelector('.zadani') || e.target.closest('input, textarea')) return false;
+  if (!document.querySelector('.zadani__cislo') || e.target.closest('input, textarea')) return false;
   if (/^\d$/.test(e.key)) zadejCislici(e.key);
   else if (e.key === 'Backspace') {
     vstupSipky = vstupSipky.slice(0, -1);
@@ -581,7 +754,8 @@ export async function odeslatHru(form, d) {
       .map((jmeno) => ({ id: null, jmeno: jmeno.slice(0, 30) }));
   let nastaveni;
   if (druh === 'cornhole') {
-    const tymy = TYMY.map((t, i) => ({
+    const pocet = Math.min(TYMY.length, Math.max(2, Number(d.pocet) || 2));
+    const tymy = TYMY.slice(0, pocet).map((t, i) => ({
       nazev: t.nazev,
       hraci: [
         ...c.stav.clenove.filter((cl) => d[`tym-${cl.user_id}`] === String(i)).map((cl) => ({ id: cl.user_id, jmeno: cl.jmeno })),
@@ -589,7 +763,9 @@ export async function odeslatHru(form, d) {
       ],
     }));
     if (tymy.some((t) => !t.hraci.length)) throw new Error('Každý tým potřebuje aspoň jednoho hráče.');
-    nastaveni = { tymy, cil: Number(d.cil) || 21 };
+    const cil = Math.round(Number(d.cil));
+    if (!(cil >= 1 && cil <= 999)) throw new Error('Napiš, do kolika bodů se hraje (1 až 999).');
+    nastaveni = { tymy, cil };
   } else {
     const vybrani = new FormData(form).getAll('hrac');
     const hraci = [
@@ -601,7 +777,7 @@ export async function odeslatHru(form, d) {
       const j = Math.floor(Math.random() * (i + 1));
       [hraci[i], hraci[j]] = [hraci[j], hraci[i]];
     }
-    nastaveni = { hraci, start: Number(d.start) === 501 ? 501 : 301, double: d.double === 'on' };
+    nastaveni = { hraci, start: [301, 501, 701].includes(Number(d.start)) ? Number(d.start) : 301, double: d.double === 'on' };
   }
   const { data, error } = await c.sb
     .from('rodina_hry')
