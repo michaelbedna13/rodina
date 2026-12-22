@@ -659,17 +659,22 @@ function kartaAkce(id) {
         ${a.hlasuje ? '' : tlacitkaOdpovedi(a, true)}
       </header>
       <div class="karta__telo">
+        ${
+          !a.hlasuje || jeSpravce()
+            ? `<div class="karta__volby">
+          ${a.hlasuje ? '' : `<button type="button" class="tl-text" data-akce="kalendar" data-id="${a.id}">Přidat do${NB}kalendáře</button>`}
+          ${jeSpravce() ? `<a class="tl-text" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
+        </div>`
+            : ''
+        }
         ${a.popis ? `<section class="sekce"><h2 class="nadpis">Podrobnosti</h2><p class="popis">${cz(a.popis).replace(/\n/g, '<br>')}</p></section>` : ''}
         ${a.hlasuje ? prehledHlasovani(a) : prehledLidi(a)}
         <section class="sekce">
-          <h2 class="nadpis">Fotky z${NB}akce</h2>
-          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : ''}
-          <div class="sekce--akce karta__tlacitka">
-            <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz na fotky</a>
-            ${a.hlasuje ? '' : `<button type="button" class="tl tl--obrys" data-akce="kalendar" data-id="${a.id}">Přidat do kalendáře</button>`}
-            ${jeSpravce() ? `<a class="tl tl--obrys" href="#/akce/${a.id}/upravit">Upravit akci</a>` : ''}
+          <div class="sekce__hlava">
+            <h2 class="nadpis">Fotky z${NB}akce</h2>
+            <a class="tl tl--obrys" href="#/fotky/nove?akce=${a.id}">Přidat odkaz</a>
           </div>
-          <p class="drobne">Akci založil(a) ${esc(jmeno(a.vytvoril))}.</p>
+          ${fotky.length ? `<ul class="alba">${fotky.map(kartaFotek).join('')}</ul>` : ''}
         </section>
         ${chat(a)}
       </div>

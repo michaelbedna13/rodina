@@ -390,13 +390,13 @@ textarea {
   margin: 0;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: var(--n2);
+  font-size: var(--n1);
   line-height: 1;
   white-space: nowrap;
 }
 .lide__cislo b {
   font-weight: 900;
-  font-size: var(--n4);
+  font-size: var(--n2);
 }
 .lide__pruh {
   display: flex;
@@ -472,7 +472,7 @@ textarea {
 
 .chat__zpravy {
   list-style: none;
-  margin: var(--m3) 0 0;
+  margin: var(--m2) 0 0;
   padding: 0;
   display: grid;
   gap: var(--m2);
@@ -497,7 +497,7 @@ textarea {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: #e3e5e8;
+  background: #e0dace;
   font-weight: 700;
   font-size: var(--t-drobny);
 }
@@ -559,7 +559,7 @@ textarea {
   padding: 0.7rem 1rem;
   border: 2px solid var(--linka);
   border-radius: 24px;
-  background: #f7f8f9;
+  background: var(--karta);
   resize: none;
   line-height: 1.35;
 }
@@ -569,7 +569,7 @@ textarea {
   outline: none;
 }
 .karta__psani textarea::placeholder {
-  color: #8a8e93;
+  color: #77716a;
 }
 .karta__poslat {
   flex: none;
@@ -717,11 +717,20 @@ html.karta-otevrena body {
 .karta__telo > .sekce:first-child {
   margin-top: 0;
 }
-.karta .nadpis {
-  font-size: var(--n4);
+.karta__volby {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--m3);
+  margin: -1.25rem 0 0;
 }
-.karta__tlacitka {
+.karta__volby + .sekce {
   margin-top: var(--m3);
+}
+.karta__volby .tl-text {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--t-maly);
 }
 @media (prefers-reduced-motion: reduce) {
   .karta,
@@ -851,7 +860,7 @@ html.karta-otevrena body {
 }
 @media (hover: hover) {
   .tl--obrys:hover {
-    background: #f0f1f2;
+    background: var(--povrch);
   }
 }
 .tl-text {
@@ -866,17 +875,17 @@ html.karta-otevrena body {
 }
 
 /* úvod: nadpisy sekcí jsou jen tiché popisky, Thunder patří názvům akcí */
-.stranka--domu .nadpis {
+:is(.stranka--domu, .karta) .nadpis {
   font-family: var(--text);
   font-weight: 700;
   font-size: var(--t-vetsi);
   line-height: 1.2;
 }
-.stranka--domu .sekce__hlava {
+:is(.stranka--domu, .karta) .sekce__hlava {
   align-items: center;
   margin-bottom: 0;
 }
-.stranka--domu .sekce__hlava .tl--obrys {
+:is(.stranka--domu, .karta) .sekce__hlava .tl--obrys {
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -885,7 +894,7 @@ html.karta-otevrena body {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
-.stranka--domu :is(.seznam-akci, .alba, .narozky) {
+:is(.stranka--domu, .karta) :is(.seznam-akci, .alba, .narozky) {
   margin-top: var(--m1);
 }
 
@@ -1954,7 +1963,7 @@ html.karta-otevrena body {
 }
 .terc__tl:active {
   transform: scale(0.95);
-  background: #e3e5e8;
+  background: #e0dace;
 }
 .terc__tl:disabled {
   opacity: 0.3;
@@ -2003,7 +2012,7 @@ html.karta-otevrena body {
 }
 .klavesnice__tl:active {
   transform: scale(0.96);
-  background: #e3e5e8;
+  background: #e0dace;
 }
 .klavesnice__tl--mensi {
   font-family: var(--text);
@@ -2074,7 +2083,7 @@ html.karta-otevrena body {
 }
 .pole input::placeholder,
 .pole textarea::placeholder {
-  color: #8a8e93;
+  color: #77716a;
 }
 .volba {
   display: flex;
