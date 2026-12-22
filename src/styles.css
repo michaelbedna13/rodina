@@ -1146,6 +1146,10 @@ html.karta-otevrena body {
   background: var(--cerna);
   color: var(--papir);
 }
+.hra:nth-child(3) {
+  background: #3550f0;
+  color: #fff;
+}
 .hra:active {
   transform: scale(0.985);
 }
@@ -1250,6 +1254,238 @@ html.karta-otevrena body {
 .zebricek tr.ja .zebricek__jmeno {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* ---------- hry: sudoku ---------- */
+
+.sudoku-urovne {
+  list-style: none;
+  margin: var(--m3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--m2);
+}
+.sudoku-uroven {
+  background: var(--karta);
+  color: var(--cerna);
+  box-shadow: var(--stin-karty);
+}
+.sudoku-uroven .akce__nazev {
+  font-size: 2.5rem;
+}
+.sudoku-uroven .akce__meta {
+  color: var(--seda);
+}
+.sudoku-casy {
+  list-style: none;
+  margin: var(--m2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  max-width: 20rem;
+}
+.sudoku-casy li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--m2);
+  font-variant-numeric: tabular-nums;
+}
+.sudoku-casy .ja span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sudoku__hlava {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.sudoku__cas {
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sudoku {
+  --modra: #3550f0;
+  display: grid;
+  gap: var(--m2);
+  margin-top: var(--m1);
+}
+/* na telefonu se musí vejít mřížka i tlačítka nad spodní menu */
+.stranka--sudoku {
+  --deska: clamp(24rem, calc(100svh - 14rem), 42rem);
+  padding-top: 0.75rem;
+}
+.stranka--sudoku .zpet {
+  margin: 0;
+}
+.sudoku__konec {
+  scroll-margin-bottom: 7rem;
+}
+/* devět polí, mezi čtverci širší mezera místo tlustých čar */
+.sudoku__mrizka {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 3px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 3px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 3px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 3px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  aspect-ratio: 1;
+  gap: 2px;
+  touch-action: manipulation;
+}
+.sudoku__pole {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.12em 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--povrch);
+  color: var(--modra);
+  font-family: var(--titul);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 7.6vw, 2.5rem);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sudoku__pole.je-zadane {
+  color: var(--cerna);
+}
+.sudoku__pole.je-v-dosahu {
+  background: #e0dace;
+}
+.sudoku__pole.je-stejne {
+  background: #cdd4fb;
+}
+.sudoku__pole.je-spatne {
+  color: #c01f1a;
+}
+.sudoku__pole.je-vybrane {
+  background: var(--modra);
+  color: #fff;
+}
+.sudoku__pole.je-vybrane.je-spatne {
+  background: #c01f1a;
+}
+.sudoku__pole:focus-visible {
+  outline-offset: 1px;
+  z-index: 1;
+}
+.sudoku__tuzka {
+  align-self: stretch;
+  justify-self: stretch;
+  margin-top: -0.2em;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  font-family: var(--text);
+  font-size: clamp(0.6rem, 2.7vw, 0.85rem);
+  font-weight: 700;
+}
+.sudoku__tuzka i {
+  font-style: normal;
+}
+.sudoku--hotovo .sudoku__pole {
+  cursor: default;
+}
+.sudoku--hotovo .sudoku__pole.je-vybrane {
+  background: var(--povrch);
+  color: inherit;
+}
+.sudoku__cisla {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+.sudoku__cisla .klavesnice__tl {
+  min-height: 56px;
+  padding: 0.12em 0 0;
+  border-radius: 10px;
+  background: var(--karta);
+  box-shadow: var(--stin-karty);
+  font-size: 2rem;
+}
+.sudoku__cisla .klavesnice__tl:disabled {
+  background: transparent;
+  box-shadow: none;
+  color: #b9b3a8;
+  cursor: default;
+}
+.sudoku__nastroje {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--m1);
+  margin-top: var(--m2);
+}
+.sudoku__nastroje button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--povrch);
+  color: var(--cerna);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sudoku__nastroje button:disabled {
+  color: #8d877c;
+  cursor: default;
+}
+.sudoku__nastroje button[aria-pressed='true'] {
+  background: var(--modra);
+  color: #fff;
+}
+.sudoku__hlaska {
+  margin: var(--m2) 0 0;
+  font-weight: 600;
+}
+.sudoku__hlaska:empty {
+  display: none;
+}
+.sudoku__konec {
+  display: grid;
+  justify-items: start;
+  gap: var(--m2);
+}
+.sudoku__konec p {
+  margin: 0;
+}
+.sudoku__konec .sudoku-casy {
+  width: 100%;
+  margin: 0;
+}
+.sudoku__vysledek {
+  font-family: var(--titul);
+  font-weight: 900;
+  font-size: 2.75rem;
+  line-height: 0.92;
+}
+@media (min-width: 900px) {
+  .sudoku-urovne {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+  .hra:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .sudoku__hlava {
+    max-width: calc(var(--deska) + var(--m5) + 20rem);
+  }
+  .sudoku {
+    grid-template-columns: var(--deska) 20rem;
+    gap: var(--m5);
+    margin-top: var(--m2);
+  }
+  .sudoku__cisla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--m1);
+  }
+  .sudoku__cisla .klavesnice__tl {
+    min-height: 72px;
+    font-size: 2.6rem;
+  }
 }
 
 /* ---------- hry: nová hra ---------- */

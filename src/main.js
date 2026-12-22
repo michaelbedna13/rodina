@@ -3,6 +3,7 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles.css';
 import { SUPABASE_URL, SUPABASE_KEY, DRUHY } from './config.js';
 import { zapojHry, obrazovkaHry, obrazovkaNovaHra, obrazovkaHra, klikHry, odeslatHru, hlidejHru, klavesaHry } from './hry.js';
+import { obrazovkaSudoku, obrazovkaSudokuHra, zavriSudoku } from './sudoku.js';
 
 // odkaz z e-mailu, který už neplatí, se vrátí s chybou v adrese
 const chybaOdkazu = /[#&]error(_code)?=/.test(location.hash);
@@ -24,6 +25,7 @@ const stav = {
   pozvanky: [],
   zpravy: [],
   hry: [],
+  sudoku: [],
   terminy: [],
   hlasy: [],
   nacteno: false,
@@ -131,7 +133,7 @@ async function nactiVse() {
     stav.nacteno = true;
     return;
   }
-  const [cl, ak, od, fo, po, zp, hr, te, hl] = await Promise.all([
+  const [cl, ak, od, fo, po, zp, hr, te, hl, su] = await Promise.all([
     sb.from('rodina_clenove').select('*').order('jmeno'),
     sb.from('rodina_akce').select('*').order('zacatek'),
     sb.from('rodina_odpovedi').select('*'),
@@ -141,9 +143,11 @@ async function nactiVse() {
     sb.from('rodina_hry').select('*').order('vytvoreno', { ascending: false }).limit(300),
     sb.from('rodina_terminy').select('*').order('zacatek'),
     sb.from('rodina_hlasy').select('*'),
+    sb.from('rodina_sudoku').select('*').order('den', { ascending: false }).limit(1000),
   ]);
-  for (const r of [cl, ak, od, fo, po, zp, hr, te, hl]) if (r.error) throw r.error;
+  for (const r of [cl, ak, od, fo, po, zp, hr, te, hl, su]) if (r.error) throw r.error;
   stav.hry = hr.data;
+  stav.sudoku = su.data;
   stav.pozvanky = po.data;
   stav.zpravy = zp.data;
   stav.clenove = cl.data;
@@ -912,6 +916,7 @@ let rezimPrihlaseni = 'prihlasit';
 function render() {
   const cesta = location.hash.replace(/^#/, '').split('?')[0] || '/';
   const casti = cesta.split('/').filter(Boolean);
+  if (casti[1] !== 'sudoku' || !stav.ja) zavriSudoku();
   let html;
   if (stav.obnovaHesla) html = obrazovkaNoveHeslo();
   else if (!stav.session) html = obrazovkaPrihlaseni(rezimPrihlaseni);
@@ -924,6 +929,8 @@ function render() {
   else if (casti[0] === 'fotky') html = obrazovkaFotky();
   else if (casti[0] === 'hry' && (casti[1] === 'cornhole' || casti[1] === 'sipky')) html = obrazovkaNovaHra(casti[1]);
   else if (casti[0] === 'hry' && casti[1] === 'hra') html = obrazovkaHra(casti[2]) ?? obrazovkaNenalezeno();
+  else if (casti[0] === 'hry' && casti[1] === 'sudoku' && casti[2]) html = obrazovkaSudokuHra(casti[2]) ?? obrazovkaNenalezeno();
+  else if (casti[0] === 'hry' && casti[1] === 'sudoku') html = obrazovkaSudoku();
   else if (casti[0] === 'hry') html = obrazovkaHry();
   else if (casti[0] === 'rodina' || casti[0] === 'profil') html = obrazovkaRodina();
   else html = obrazovkaDomu();
@@ -1469,7 +1476,7 @@ sb.auth.onAuthStateChange((udalost, session) => {
     return;
   }
   if (!session) {
-    Object.assign(stav, { ja: null, clenove: [], akce: [], odpovedi: [], fotky: [], pozvanky: [], zpravy: [], hry: [], nacteno: false });
+    Object.assign(stav, { ja: null, clenove: [], akce: [], odpovedi: [], fotky: [], pozvanky: [], zpravy: [], hry: [], sudoku: [], nacteno: false });
     render();
     return;
   }

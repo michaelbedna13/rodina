@@ -1,12 +1,15 @@
-// Hry: Cornhole a šipky.
+// Hry: Cornhole a šipky (sudoku má vlastní soubor).
 // Skóre se vždy počítá z uložených kol, takže jde kdykoli vrátit poslední kolo.
 // Hra se ukládá po každém kole a ostatní telefony ji vidí živě.
+
+import { zapojSudoku, zavriSudoku, klikSudoku, klavesaSudoku, zebricekSudoku } from './sudoku.js';
 
 const NB = '\u00A0';
 let c; // pomocníci z main.js
 
 export function zapojHry(kontext) {
   c = kontext;
+  zapojSudoku(kontext);
 }
 
 export const TYMY = [
@@ -271,13 +274,34 @@ function tabulkaHry(druh) {
     </table>`;
 }
 
+function tabulkaSudoku() {
+  const radky = zebricekSudoku();
+  if (!radky.length) return '';
+  return `
+    <h3 class="zebricek__hra">Sudoku</h3>
+    <table class="zebricek">
+      <thead><tr><th scope="col">Kdo</th><th scope="col">Vyřešeno</th><th scope="col">Nejrychlejší</th></tr></thead>
+      <tbody>
+        ${radky
+          .map(
+            (r, i) => `<tr${r.ja ? ' class="ja"' : ''}>
+          <th scope="row"><span class="zebricek__poradi">${i + 1}.</span> <span class="zebricek__jmeno">${c.esc(r.jmeno)}</span></th>
+          <td class="zebricek__vedlejsi">${r.hry}</td><td>${r.vyhry}×</td>
+        </tr>`
+          )
+          .join('')}
+      </tbody>
+    </table>`;
+}
+
 function zebricek() {
-  if (!c.stav.hry.some((h) => h.stav === 'hotovo')) return `<p class="prazdno">Až dohrajete první hru, uvidíte tady, kdo vyhrává nejčastěji.</p>`;
-  return `${tabulkaHry('cornhole')}${tabulkaHry('sipky')}
+  if (!c.stav.hry.some((h) => h.stav === 'hotovo') && !c.stav.sudoku.length) return `<p class="prazdno">Až dohrajete první hru, uvidíte tady, kdo vyhrává nejčastěji.</p>`;
+  return `${tabulkaHry('cornhole')}${tabulkaHry('sipky')}${tabulkaSudoku()}
     <p class="drobne">Počítají se dohrané hry. Hosté bez účtu se nepočítají.</p>`;
 }
 
 export function obrazovkaHry() {
+  zavriSudoku();
   const rozehrane = c.stav.hry.filter((h) => h.stav === 'probiha');
   const hotove = c.stav.hry.filter((h) => h.stav === 'hotovo').slice(0, 10);
   return `
@@ -295,6 +319,11 @@ export function obrazovkaHry() {
             <span class="hra__nazev">Šipky</span>
             <span class="hra__popis">301, 501 nebo 701, každý sám za sebe.</span>
             <span class="hra__start">Nová hra</span>
+          </a>
+          <a class="hra" href="#/hry/sudoku">
+            <span class="hra__nazev">Sudoku</span>
+            <span class="hra__popis">Každý den nové, pro celou rodinu stejné.</span>
+            <span class="hra__start">Dnešní sudoku</span>
           </a>
         </div>
         ${
@@ -628,6 +657,7 @@ function zadaniSouctem(hra) {
 /* ---------- akce ---------- */
 
 export async function klikHry(akce, el) {
+  if (akce.startsWith('hra-sudoku-')) return klikSudoku(akce, el);
   const hra = c.stav.hry.find((h) => h.id === (el.dataset.id ?? vstupHra));
 
   if (akce === 'hra-krok') {
@@ -771,6 +801,7 @@ async function zapsatHod(hra) {
 
 // na počítači jde psát čísla z klávesnice
 export function klavesaHry(e) {
+  if (klavesaSudoku(e)) return true;
   if (!document.querySelector('.zadani__cislo') || e.target.closest('input, textarea')) return false;
   if (/^\d$/.test(e.key)) zadejCislici(e.key);
   else if (e.key === 'Backspace') {
