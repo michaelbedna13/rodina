@@ -939,10 +939,6 @@ function render() {
       karta.focus({ preventScroll: true });
     }
   }
-  const akcePozadi = app.querySelector('.plakat')?.style.getPropertyValue('--pozadi');
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', akcePozadi || '#FAF8F3');
-  if (akcePozadi) document.documentElement.style.setProperty('--plocha', akcePozadi);
-  else document.documentElement.style.removeProperty('--plocha');
 
   if (app.querySelector('[data-kod]')) nactiKod();
   hlidejHru(stav.ja && casti[0] === 'hry' && casti[1] === 'hra' ? casti[2] : null);

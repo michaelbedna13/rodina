@@ -50,9 +50,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  /* plocha za stránkou má barvu plakátu, aby Safari obarvil lištu
-     nahoře stejně. Obsah pod plakátem má vlastní bílé pozadí. */
-  background: var(--plocha, var(--papir));
+  background: var(--papir);
 }
 #app {
   min-height: 100svh;
@@ -147,24 +145,17 @@ textarea {
    pořadí: název (1. úroveň), kdy (2. úroveň, stejně velké jako tlačítka),
    místo (text), odpověď, kdo přijde. Mezery jen z řady --m1 až --m5. */
 
+/* plakát je velká karta s okrajem kolem dokola */
 .plakat {
-  position: relative;
-  isolation: isolate;
-  background: var(--papir);
-  color: var(--inkoust);
-  padding: 0 var(--okraj) var(--m4);
-}
-/* plakát visí shora jako velká karta: barva až k hornímu okraji, dole kulaté rohy */
-.plakat::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+  --lem: 10px;
+  margin: max(var(--lem), env(safe-area-inset-top)) var(--lem) 0;
   background: var(--pozadi);
-  border-radius: 0 0 28px 28px;
+  color: var(--inkoust);
+  border-radius: 28px;
+  padding: 0 var(--okraj) var(--m3);
 }
 .plakat .lista {
-  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-top: 1rem;
 }
 .plakat__obsah {
   width: 100%;
@@ -990,6 +981,18 @@ html.karta-otevrena body {
 .album__odkaz:focus-visible::after {
   outline: 3px solid var(--inkoust);
   outline-offset: -8px;
+}
+
+@media (max-width: 899px) {
+  .stranka--domu {
+    padding-inline: calc(var(--okraj) + 10px);
+  }
+  .stranka--domu :is(.seznam-akci, .alba) {
+    margin-inline: calc(-1 * var(--okraj));
+  }
+  .stranka--domu :is(.akce, .album) {
+    padding-inline: var(--okraj);
+  }
 }
 
 /* ---------- narozeniny a rodina ---------- */
@@ -2047,10 +2050,13 @@ html:has(.vstup) {
   /* plakát přes celou obrazovku: lišta nahoře, obsah dole ve dvou sloupcích.
      Pod plakátem kousek vykoukne další sekce, ať je jasné, že stránka pokračuje. */
   .plakat {
-    min-height: calc(100svh - 5rem);
+    --lem: 16px;
+    min-height: calc(100svh - 5rem - var(--lem));
+    /* text plakátu začíná na stejné svislici jako obsah pod ním */
+    padding-inline: calc(var(--okraj) - var(--lem));
     display: flex;
     flex-direction: column;
-    padding-bottom: var(--okraj);
+    padding-bottom: calc(var(--okraj) - var(--lem));
   }
   .plakat__obsah {
     margin-top: auto;
