@@ -22,6 +22,9 @@
   --papir: #faf8f3;
   --cerna: #16130f;
   --seda: #5f5b55;
+  --karta: #fffefb;
+  /* dvě vrstvy: těsný stín drží hranu, široký kartu zvedne */
+  --stin-karty: 0 1px 2px rgb(60 45 20 / 0.07), 0 10px 24px -10px rgb(60 45 20 / 0.16);
   --linka: #dedad2;
   --povrch: #efece5;
   --povrch-2: #e8e4dc;
@@ -927,11 +930,11 @@ html.karta-otevrena body {
   gap: var(--m2);
 }
 .album {
-  --pozadi: #f2c230;
-  --inkoust: var(--cerna);
+  --zvuk: var(--cerna);
   position: relative;
-  background: var(--pozadi);
-  color: var(--inkoust);
+  background: var(--karta);
+  color: var(--cerna);
+  box-shadow: var(--stin-karty);
   border-radius: 20px;
   padding: var(--m3) 1.25rem;
 }
@@ -945,14 +948,20 @@ html.karta-otevrena body {
   padding-right: 2rem;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.5rem;
+  font-size: 2.25rem;
   line-height: 0.9;
+  color: var(--zvuk);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .album__kde {
   display: block;
-  margin-top: var(--m1);
+  margin-top: 0.375rem;
+  color: var(--seda);
+}
+/* album z akce má název v barvě jejího druhu */
+.album--akce {
+  --zvuk: oklch(from var(--pozadi) min(l, 0.5) c h);
 }
 .album__smazat {
   position: absolute;
@@ -969,8 +978,7 @@ html.karta-otevrena body {
   font-weight: 700;
   cursor: pointer;
 }
-.akce :focus-visible,
-.album :focus-visible {
+.akce :focus-visible {
   outline-color: var(--inkoust);
 }
 .akce__nazev:focus-visible,
@@ -979,7 +987,7 @@ html.karta-otevrena body {
 }
 .akce__nazev:focus-visible::after,
 .album__odkaz:focus-visible::after {
-  outline: 3px solid var(--inkoust);
+  outline: 3px solid currentColor;
   outline-offset: -8px;
 }
 
@@ -1018,17 +1026,11 @@ html.karta-otevrena body {
 :is(.plakat, .karta__hlava) .rsvp .rsvp__tl[aria-pressed='false'] {
   background: color-mix(in oklab, var(--inkoust) 18%, transparent);
 }
-.stranka--domu :is(.akce, .album) {
+.stranka--domu .akce {
   --zvuk: oklch(from var(--pozadi) min(l, 0.5) c h);
-  background: #fffefb;
+  background: var(--karta);
   color: var(--cerna);
-  /* dvě vrstvy: těsný stín drží hranu, široký kartu zvedne */
-  box-shadow:
-    0 1px 2px rgb(60 45 20 / 0.07),
-    0 10px 24px -10px rgb(60 45 20 / 0.16);
-}
-.stranka--domu .album {
-  --zvuk: var(--cerna);
+  box-shadow: var(--stin-karty);
 }
 .stranka--domu .akce__nazev {
   color: var(--zvuk);
@@ -1043,7 +1045,7 @@ html.karta-otevrena body {
 .stranka--domu .akce__kdy {
   font-size: 1.4rem;
 }
-.stranka--domu :is(.akce__meta, .album__kde) {
+.stranka--domu .akce__meta {
   margin-top: 0.375rem;
   color: var(--seda);
 }
@@ -1059,7 +1061,7 @@ html.karta-otevrena body {
   min-height: 44px;
   padding: 0.5rem 1.25rem 0.4rem;
   border: 0;
-  background: color-mix(in oklab, var(--zvuk) 9%, #fffefb);
+  background: color-mix(in oklab, var(--zvuk) 9%, var(--karta));
   color: var(--zvuk);
   font-size: 1.5rem;
 }
@@ -1067,7 +1069,7 @@ html.karta-otevrena body {
   background: var(--zvuk);
   color: var(--papir);
 }
-.stranka--domu :is(.akce, .album) :focus-visible {
+:is(.stranka--domu .akce, .album) :focus-visible {
   outline-color: var(--cerna);
 }
 
@@ -2334,7 +2336,7 @@ html:has(.vstup) {
     filter: brightness(0.96);
   }
   .album__smazat:hover {
-    background: color-mix(in oklch, var(--inkoust) 15%, transparent);
+    background: var(--povrch);
   }
 }
 

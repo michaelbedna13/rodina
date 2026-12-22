@@ -462,12 +462,12 @@ function radekAkce(a) {
 }
 
 function kartaFotek(f) {
-  // album má barvu své akce, bez akce zůstane žluté
+  // název alba má barvu své akce, bez akce zůstane černý
   const a = stav.akce.find((x) => x.id === f.akce_id);
   const d = a && druh(a.druh);
   const muzeMazat = f.pridal === stav.ja.user_id || stav.ja.je_spravce;
   return `
-    <li class="album" ${d ? `style="--pozadi:${d.barva};--inkoust:${d.inkoust}"` : ''}>
+    <li class="album ${d ? 'album--akce' : ''}" ${d ? `style="--pozadi:${d.barva}"` : ''}>
       <a class="album__odkaz" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
         <span class="album__nazev">${cz(f.nazev)}</span>
         <span class="album__kde">${esc(sluzba(f.url))}, ${esc(jmeno(f.pridal))}</span>
