@@ -520,7 +520,7 @@ function hraCornhole(hra) {
           <div class="kolo__tym" style="--pozadi:${TYMY[i].barva};--inkoust:${TYMY[i].inkoust}">
             <p class="kolo__nazev">${c.esc(t.nazev)}</p>
             ${pocitadlo(i, 'deska', 'Na desce')}
-            ${pocitadlo(i, 'dira', 'V díře')}
+            ${pocitadlo(i, 'dira', 'V\u00a0díře')}
             <p class="kolo__body">${bodyKola[i]} ${c.sklon(bodyKola[i], 'bod', 'body', 'bodů')}</p>
           </div>`
           )

@@ -39,7 +39,9 @@ const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // nedělitelná mezera po jednopísmenných slovech (v, k, s, z, o, u, a, i)
-const cz = (s) => esc(s).replace(/(^|[\s(„])([vkszouaiVKSZOUAI])\s/g, `$1$2${NB}`);
+const predlozky = (s) => s.replace(/(^|[\s(„])([vkszouaiVKSZOUAI])[^\S\n]/g, `$1$2${NB}`);
+// dvakrát kvůli dvojicím jako „a v lese“
+const cz = (s) => predlozky(predlozky(esc(s)));
 
 const druh = (d) => DRUHY[d] ?? DRUHY.akce;
 const jmeno = (uid) => stav.clenove.find((c) => c.user_id === uid)?.jmeno ?? 'Bývalý člen';
@@ -63,7 +65,7 @@ function zaKolik(datum) {
 
 function datumKratce(d) {
   const letos = d.getFullYear() === new Date().getFullYear();
-  return `${d.getDate()}.${NB}${d.getMonth() + 1}.${letos ? '' : ` ${d.getFullYear()}`}`;
+  return `${d.getDate()}.${NB}${d.getMonth() + 1}.${letos ? '' : `${NB}${d.getFullYear()}`}`;
 }
 
 function sklon(n, jedna, dve, pet) {
@@ -272,7 +274,7 @@ function chat(a) {
                 ${moje ? '' : `<span class="zprava__avatar" aria-hidden="true">${navazuje ? '' : esc(kdo.trim().charAt(0).toUpperCase())}</span>`}
                 <div class="zprava__obsah">
                   ${moje || navazuje ? '' : `<p class="zprava__kdo">${esc(kdo)}</p>`}
-                  <p class="zprava__bublina">${esc(z.text).replace(/\n/g, '<br>')}</p>
+                  <p class="zprava__bublina">${cz(z.text).replace(/\n/g, '<br>')}</p>
                   ${
                     pokracuje && !moje
                       ? ''
@@ -784,7 +786,7 @@ function obrazovkaFormularAkce(id) {
         a
           ? `<section class="sekce sekce--nebezpeci">
               <button type="button" class="tl tl--nebezpeci" data-akce="smazat-akci" data-id="${a.id}">Smazat akci</button>
-              <p class="drobne">Smaže se i to, kdo přijde. Odkazy na fotky zůstanou.</p>
+              <p class="drobne">Smaže se i${NB}to, kdo přijde. Odkazy na fotky zůstanou.</p>
             </section>`
           : ''
       }
@@ -1321,7 +1323,7 @@ app.addEventListener('submit', async (ev) => {
       if (!data.session) {
         rezimPrihlaseni = 'prihlasit';
         render();
-        toast('Účet je založený. Potvrď e-mail přes odkaz ve schránce a pak se přihlas.');
+        toast('Účet je založený. Potvrď e-mail přes odkaz ve schránce a\u00a0pak se přihlas.');
         return;
       }
     } else if (typ === 'zapomenute') {
@@ -1331,7 +1333,7 @@ app.addEventListener('submit', async (ev) => {
       if (error) throw error;
       rezimPrihlaseni = 'prihlasit';
       render();
-      toast('E-mail s odkazem je na cestě. Mrkni i do spamu.');
+      toast('E-mail s odkazem je na cestě. Mrkni i\u00a0do spamu.');
       return;
     } else if (typ === 'nove-heslo') {
       const { error } = await sb.auth.updateUser({ password: d.heslo });
@@ -1346,7 +1348,7 @@ app.addEventListener('submit', async (ev) => {
       localStorage.removeItem('rodina-cekajici');
       history.replaceState(null, '', location.pathname + location.hash);
       await obnov();
-      toast(`Vítej v rodině, ${d.jmeno.trim()}.`);
+      toast(`Vítej v${NB}rodině, ${d.jmeno.trim()}.`);
       return;
     } else if (typ === 'akce') {
       const hlasuje = d.kdy === 'hlasovat';
@@ -1493,7 +1495,7 @@ sb.auth.onAuthStateChange((udalost, session) => {
         if (!error) {
           localStorage.removeItem('rodina-cekajici');
           await obnov();
-          toast(`Vítej v rodině, ${cekajici.jmeno}.`);
+          toast(`Vítej v${NB}rodině, ${cekajici.jmeno}.`);
         }
       }
     }, 0);
@@ -1508,6 +1510,6 @@ document.addEventListener('visibilitychange', () => {
 zapojHry({ stav, sb, esc, horniLista, navigace, toast, render, chybaCesky, datumKratce, sklon, jmeno, jeSpravce });
 if (chybaOdkazu) {
   rezimPrihlaseni = 'zapomenute';
-  stav.chyba = 'Odkaz z e-mailu už neplatí. Nech si poslat nový.';
+  stav.chyba = 'Odkaz z\u00a0e-mailu už neplatí. Nech si poslat nový.';
 }
 render();

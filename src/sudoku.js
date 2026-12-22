@@ -18,6 +18,7 @@ const dnes = () => {
 };
 const cas = (s) =>
   s >= 3600 ? `${Math.floor(s / 3600)}:${dvojmistne(Math.floor((s % 3600) / 60))}:${dvojmistne(s % 60)}` : `${Math.floor(s / 60)}:${dvojmistne(s % 60)}`;
+const hodinyHtml = (s) => cas(s).replace(/\d/g, '<span class="cislice">$&</span>');
 const klic = (den, uroven) => `rodina-sudoku/${c.stav.ja.user_id}/${den}/${uroven}`;
 
 function nacti(den, uroven) {
@@ -120,7 +121,7 @@ function tik() {
   if (!h || h.hotovo || document.visibilityState !== 'visible') return;
   h.sekund += 1;
   const el = document.querySelector('.sudoku__cas');
-  if (el) el.textContent = cas(h.sekund);
+  if (el) el.innerHTML = hodinyHtml(h.sekund);
   if (h.sekund % 5 === 0) uloz();
 }
 
@@ -161,7 +162,7 @@ function ovladani() {
     return `
       <section class="sudoku__konec">
         <p class="sudoku__vysledek" role="status">Hotovo za ${cas(muj?.sekund ?? h.sekund)}</p>
-        ${prvni ? '<p>Zatím nejrychlejší z rodiny.</p>' : ''}
+        ${prvni ? '<p>Zatím nejrychlejší z\u00a0rodiny.</p>' : ''}
         ${muj ? poradi(h.den, h.uroven) : `<button type="button" class="tl tl--plne" data-akce="hra-sudoku-ulozit">Uložit čas</button>`}
         <a class="tl tl--obrys" href="#/hry/sudoku">Další úrovně</a>
       </section>`;
@@ -199,7 +200,7 @@ export function obrazovkaSudokuHra(uroven) {
     <main class="stranka stranka--sudoku">
       <div class="sudoku__hlava">
         <p class="zpet"><a href="#/hry/sudoku">Sudoku</a> / ${UROVNE[uroven].nazev}</p>
-        <span class="sudoku__cas" aria-label="Čas">${cas(mujCas(h.den, uroven)?.sekund ?? h.sekund)}</span>
+        <span class="sudoku__cas">${hodinyHtml(mujCas(h.den, uroven)?.sekund ?? h.sekund)}</span>
       </div>
       <div class="sudoku ${h.hotovo ? 'sudoku--hotovo' : ''}">
         <div data-sudoku="mrizka">${mrizka()}</div>

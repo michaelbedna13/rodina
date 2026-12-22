@@ -10,12 +10,6 @@
   font-weight: 700;
   font-display: swap;
 }
-@font-face {
-  font-family: 'Thunder';
-  src: url('/fonts/Thunder-SemiBoldLC.woff2') format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
 
 :root {
   /* teplá lomená bílá a teple tmavý text, šedé tónované do stejného odstínu */
@@ -42,6 +36,17 @@
   --m5: 4rem;
   /* druhá úroveň nadpisů (datum, tlačítka odpovědi) */
   --titul-2: 2.25rem;
+  /* velikosti písma: čtyři pro text, pět pro Thunder. Větší titulky rostou se šířkou okna.
+     Thunder má výšku řádku podle skutečné výšky písmen, proto je pod 1. */
+  --t-drobny: 0.875rem;
+  --t-maly: 1rem;
+  --t-text: 1.125rem;
+  --t-vetsi: 1.25rem;
+  --n1: 1.5rem;
+  --n2: 1.875rem;
+  --n3: 2.25rem;
+  --n4: 2.75rem;
+  --n5: 3.5rem;
   color-scheme: light;
 }
 
@@ -53,6 +58,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--papir);
 }
 #app {
@@ -89,10 +96,22 @@ body {
   margin: 0;
   color: var(--cerna);
   font-family: var(--text);
-  font-size: 1.125rem;
+  font-size: var(--t-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
   padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom));
+}
+
+/* na posledním řádku nezůstane jedno slovo samotné */
+p,
+li,
+small,
+.hrac__info {
+  text-wrap: pretty;
+}
+
+small {
+  font-size: var(--t-drobny);
 }
 
 a {
@@ -187,7 +206,7 @@ textarea {
 }
 .plakat__misto {
   margin: var(--m1) 0 0;
-  font-size: 1.125rem;
+  font-size: var(--t-text);
   font-weight: 600;
   max-width: 34ch;
 }
@@ -210,7 +229,7 @@ textarea {
 .rsvp__tl {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.9rem;
+  font-size: var(--n2);
   line-height: 1;
   min-height: 3.25rem;
   padding: 0.5rem 0.75rem 0.4rem;
@@ -243,7 +262,7 @@ textarea {
 .rsvp__fajfka {
   font-family: var(--text);
   font-size: 0.6em;
-  font-weight: 800;
+  font-weight: 700;
 }
 @media (hover: hover) {
   .rsvp__tl[aria-pressed='false']:hover {
@@ -256,7 +275,7 @@ textarea {
   grid-template-columns: minmax(0, 1fr);
 }
 .rsvp--terminy.rsvp--velka .rsvp__tl {
-  font-size: 2rem;
+  font-size: var(--n2);
   min-height: 3.5rem;
 }
 .hlasovani__seznam {
@@ -278,18 +297,18 @@ textarea {
 .termin__kdy {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.9rem;
+  font-size: var(--n2);
   line-height: 1;
 }
 .termin__pocet {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.4rem;
+  font-size: var(--n1);
   line-height: 1;
 }
 .termin__pocet b {
   font-weight: 900;
-  font-size: 1.9rem;
+  font-size: var(--n2);
 }
 .termin :is(.termin__pruh, .termin__kdo, .termin__tlacitka) {
   grid-column: 1 / -1;
@@ -315,7 +334,7 @@ textarea {
 .termin__tlacitka .rsvp__tl,
 .hlasovani__nikdy .rsvp__tl {
   --inkoust: var(--cerna);
-  font-size: 1.6rem;
+  font-size: var(--n1);
   min-height: 2.75rem;
   min-width: 7rem;
   padding-inline: 1.25rem;
@@ -371,13 +390,13 @@ textarea {
   margin: 0;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.9rem;
+  font-size: var(--n2);
   line-height: 1;
   white-space: nowrap;
 }
 .lide__cislo b {
   font-weight: 900;
-  font-size: 2.6rem;
+  font-size: var(--n4);
 }
 .lide__pruh {
   display: flex;
@@ -399,7 +418,7 @@ textarea {
 }
 .lide__legenda {
   margin: var(--m1) 0 0;
-  font-size: 1rem;
+  font-size: var(--t-maly);
   color: var(--seda);
 }
 .lide__seznam {
@@ -418,18 +437,18 @@ textarea {
 }
 .clovek__jmeno {
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: var(--t-text);
 }
 .clovek__jmeno small {
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--t-drobny);
   color: var(--seda);
   margin-left: 0.25rem;
 }
 .clovek__stav {
   flex: none;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
 }
@@ -479,8 +498,8 @@ textarea {
   display: grid;
   place-items: center;
   background: #e3e5e8;
-  font-weight: 800;
-  font-size: 0.9rem;
+  font-weight: 700;
+  font-size: var(--t-drobny);
 }
 .zprava--navazuje .zprava__avatar {
   background: none;
@@ -490,7 +509,7 @@ textarea {
 }
 .zprava__kdo {
   margin: 0 0 0.2rem 0.85rem;
-  font-size: 0.85rem;
+  font-size: var(--t-drobny);
   font-weight: 700;
   color: var(--seda);
 }
@@ -508,7 +527,7 @@ textarea {
 }
 .zprava__cas {
   margin: 0.2rem 0.85rem 0;
-  font-size: 0.8rem;
+  font-size: var(--t-drobny);
   color: var(--seda);
 }
 .zprava--moje .zprava__cas {
@@ -560,8 +579,8 @@ textarea {
   border-radius: 999px;
   background: var(--pozadi, var(--cerna));
   color: var(--inkoust, var(--papir));
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-size: var(--n1);
+  font-weight: 700;
   cursor: pointer;
 }
 .karta__poslat:active {
@@ -659,8 +678,8 @@ html.karta-otevrena body {
   border-radius: 999px;
   background: color-mix(in oklch, var(--inkoust) 18%, transparent);
   color: var(--inkoust);
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-size: var(--t-text);
+  font-weight: 700;
   cursor: pointer;
 }
 .karta__nazev {
@@ -675,7 +694,7 @@ html.karta-otevrena body {
   margin: var(--m1) 0 0;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.9rem;
+  font-size: var(--n2);
   line-height: 1;
 }
 .karta__kdy span {
@@ -699,7 +718,7 @@ html.karta-otevrena body {
   margin-top: 0;
 }
 .karta .nadpis {
-  font-size: 2.75rem;
+  font-size: var(--n4);
 }
 .karta__tlacitka {
   margin-top: var(--m3);
@@ -737,9 +756,10 @@ html.karta-otevrena body {
   margin-bottom: 1rem;
 }
 .nadpis {
+  text-wrap: balance;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 3.5rem;
+  font-size: var(--n5);
   /* 0.92 = výška písma Thunder od horní hrany verzálek po ocásek p a y:
      řádek tak obsahuje celá písmena a mezery se měří od toho, co je vidět */
   line-height: 0.92;
@@ -767,7 +787,7 @@ html.karta-otevrena body {
 }
 .drobne {
   color: var(--seda);
-  font-size: 1rem;
+  font-size: var(--t-maly);
   margin-top: 1rem;
 }
 .odkaz {
@@ -790,7 +810,7 @@ html.karta-otevrena body {
   padding: 0.55rem 1.2rem;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--t-maly);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -820,7 +840,7 @@ html.karta-otevrena body {
   color: var(--pozadi);
   border-color: var(--inkoust);
   font-family: var(--titul);
-  font-size: 2.2rem;
+  font-size: var(--n3);
   min-height: 4rem;
   padding-inline: 1.75rem;
 }
@@ -849,7 +869,7 @@ html.karta-otevrena body {
 .stranka--domu .nadpis {
   font-family: var(--text);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: var(--t-vetsi);
   line-height: 1.2;
 }
 .stranka--domu .sekce__hlava {
@@ -889,7 +909,7 @@ html.karta-otevrena body {
   display: block;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.75rem;
+  font-size: var(--n4);
   line-height: 0.88;
   color: inherit;
   text-decoration: none;
@@ -907,12 +927,12 @@ html.karta-otevrena body {
   margin: var(--m1) 0 0;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: var(--n1);
   line-height: 1;
 }
 .akce__meta {
   margin: var(--m1) 0 0;
-  font-size: 1rem;
+  font-size: var(--t-maly);
 }
 .akce .rsvp {
   position: relative;
@@ -948,7 +968,7 @@ html.karta-otevrena body {
   padding-right: 2rem;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.25rem;
+  font-size: var(--n3);
   line-height: 0.9;
   color: var(--zvuk);
   text-wrap: balance;
@@ -1034,16 +1054,16 @@ html.karta-otevrena body {
 }
 .stranka--domu .akce__nazev {
   color: var(--zvuk);
-  font-size: 2.5rem;
+  font-size: var(--n3);
 }
 .stranka--domu .akce__kdy {
   margin-top: 0.625rem;
 }
 .stranka--domu .album__nazev {
-  font-size: 2rem;
+  font-size: var(--n2);
 }
 .stranka--domu .akce__kdy {
-  font-size: 1.4rem;
+  font-size: var(--n1);
 }
 .stranka--domu .akce__meta {
   margin-top: 0.375rem;
@@ -1063,7 +1083,7 @@ html.karta-otevrena body {
   border: 0;
   background: color-mix(in oklab, var(--zvuk) 9%, var(--karta));
   color: var(--zvuk);
-  font-size: 1.5rem;
+  font-size: var(--n1);
 }
 .stranka--domu .akce .rsvp__tl[aria-pressed='true'] {
   background: var(--zvuk);
@@ -1096,27 +1116,27 @@ html.karta-otevrena body {
 .clen__jmeno {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.3rem;
+  font-size: var(--n3);
   line-height: 0.95;
 }
 .clen__jmeno small {
   font-family: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--t-drobny);
   font-weight: 700;
   color: var(--seda);
   margin-left: 0.3rem;
 }
 .clen__narozky {
   color: var(--seda);
-  font-size: 1rem;
+  font-size: var(--t-maly);
 }
 .pozvanka p {
   max-width: 44ch;
 }
 .kod code {
   font-family: var(--text);
-  font-weight: 800;
-  font-size: 1.3rem;
+  font-weight: 700;
+  font-size: var(--t-vetsi);
   font-variant-numeric: slashed-zero;
   background: #f2c230;
   padding: 0.1em 0.35em;
@@ -1190,7 +1210,7 @@ html.karta-otevrena body {
 .hra-radek__hra {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.7rem;
+  font-size: var(--n1);
   line-height: 1;
 }
 .hra-radek__kdy {
@@ -1198,7 +1218,7 @@ html.karta-otevrena body {
   grid-column: 2;
   align-self: baseline;
   color: var(--seda);
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
   text-align: right;
 }
 .hra-radek__stav {
@@ -1221,14 +1241,14 @@ html.karta-otevrena body {
   padding-left: 0;
 }
 .zebricek thead th {
-  font-size: 0.9rem;
+  font-size: var(--t-drobny);
   color: var(--seda);
   font-weight: 700;
 }
 .zebricek tbody td {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.6rem;
+  font-size: var(--n1);
   line-height: 1;
 }
 .zebricek__poradi {
@@ -1242,7 +1262,7 @@ html.karta-otevrena body {
   margin: var(--m4) 0 0;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2rem;
+  font-size: var(--n2);
   line-height: 0.92;
 }
 .zebricek__hra:first-of-type {
@@ -1271,7 +1291,7 @@ html.karta-otevrena body {
   box-shadow: var(--stin-karty);
 }
 .sudoku-uroven .akce__nazev {
-  font-size: 2.5rem;
+  font-size: var(--n3);
 }
 .sudoku-uroven .akce__meta {
   color: var(--seda);
@@ -1302,9 +1322,15 @@ html.karta-otevrena body {
 .sudoku__cas {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.75rem;
+  font-size: var(--n2);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+/* Thunder nemá stejně široké číslice, bez pevné šířky by hodiny poskakovaly */
+.cislice {
+  display: inline-block;
+  width: 0.41em;
+  text-align: center;
 }
 .sudoku {
   --modra: #3550f0;
@@ -1380,7 +1406,7 @@ html.karta-otevrena body {
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   place-items: center;
   font-family: var(--text);
-  font-size: clamp(0.6rem, 2.7vw, 0.85rem);
+  font-size: clamp(0.66rem, 3vw, 0.9rem);
   font-weight: 700;
 }
 .sudoku__tuzka i {
@@ -1404,7 +1430,7 @@ html.karta-otevrena body {
   border-radius: 10px;
   background: var(--karta);
   box-shadow: var(--stin-karty);
-  font-size: 2rem;
+  font-size: var(--n2);
 }
 .sudoku__cisla .klavesnice__tl:disabled {
   background: transparent;
@@ -1459,7 +1485,7 @@ html.karta-otevrena body {
 .sudoku__vysledek {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.75rem;
+  font-size: var(--n4);
   line-height: 0.92;
 }
 @media (min-width: 900px) {
@@ -1484,7 +1510,7 @@ html.karta-otevrena body {
   }
   .sudoku__cisla .klavesnice__tl {
     min-height: 72px;
-    font-size: 2.6rem;
+    font-size: var(--n4);
   }
 }
 
@@ -1524,14 +1550,14 @@ html.karta-otevrena body {
   --moznosti: 5;
 }
 .formular:has([name='pocet'][value='4']:checked) .volba-tymu .prepinac span {
-  font-size: 0.85rem;
+  font-size: var(--t-drobny);
 }
 .prepinac--pocet {
   max-width: 16rem;
   margin-top: 0.4rem;
 }
 .prepinac--pocet span {
-  font-size: 1.05rem;
+  font-size: var(--t-maly);
 }
 .pole--cil input {
   max-width: 8rem;
@@ -1555,7 +1581,7 @@ html.karta-otevrena body {
   border-radius: 999px;
   border: 2px solid var(--linka);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
   color: var(--seda);
 }
 .prepinac input:checked + span {
@@ -1616,7 +1642,7 @@ html.karta-otevrena body {
   min-width: 0;
 }
 .skore__nazev {
-  margin: 0;
+  margin: 0 0 var(--m1);
   font-weight: 700;
 }
 .skore__body {
@@ -1629,7 +1655,7 @@ html.karta-otevrena body {
 }
 .skore__hraci {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
   opacity: 0.9;
 }
 .skore__tym--vitez .skore__nazev::before {
@@ -1658,7 +1684,7 @@ html.karta-otevrena body {
   margin: 0;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.9rem;
+  font-size: var(--n2);
   line-height: 1;
   color: var(--pozadi);
 }
@@ -1675,7 +1701,7 @@ html.karta-otevrena body {
   grid-column: 1 / -1;
   justify-self: start;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
 }
 .pocitadlo__tl {
   width: 100%;
@@ -1685,7 +1711,7 @@ html.karta-otevrena body {
   border-radius: 14px;
   background: var(--pozadi);
   color: var(--inkoust);
-  font-size: 1.8rem;
+  font-size: var(--n2);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -1702,8 +1728,9 @@ html.karta-otevrena body {
   text-align: center;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 2.8rem;
+  font-size: var(--n4);
   line-height: 1;
+  padding-top: 0.12em; /* číslice Thunderu sedí v řádku vysoko */
 }
 .kolo__body {
   margin: 0;
@@ -1712,12 +1739,12 @@ html.karta-otevrena body {
 }
 .kolo__vysledek {
   margin: var(--m3) 0 var(--m2);
-  font-size: 1.25rem;
+  font-size: var(--t-vetsi);
 }
 .tl--siroke {
   width: 100%;
   min-height: 60px;
-  font-size: 1.25rem;
+  font-size: var(--t-vetsi);
 }
 .kola {
   list-style: none;
@@ -1740,7 +1767,7 @@ html.karta-otevrena body {
 .kola__stav {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.5rem;
+  font-size: var(--n1);
   line-height: 1;
 }
 .vitez {
@@ -1753,7 +1780,7 @@ html.karta-otevrena body {
   margin: 0 0 var(--m3);
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 2.6rem;
+  font-size: var(--n4);
   line-height: 1;
 }
 .vitez__text b {
@@ -1779,18 +1806,18 @@ html.karta-otevrena body {
 }
 .hrac__jmeno {
   font-weight: 700;
-  font-size: 1.2rem;
+  font-size: var(--t-vetsi);
 }
 .hrac__zbyva {
   grid-row: span 2;
   font-family: var(--titul);
   font-weight: 900;
-  font-size: 4rem;
+  font-size: var(--n5);
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
 }
 .hrac__info {
-  font-size: 0.9rem;
+  font-size: var(--t-drobny);
   color: var(--seda);
 }
 .hrac--natahu {
@@ -1820,7 +1847,7 @@ html.karta-otevrena body {
 }
 .zadani__kdo {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--t-text);
 }
 .prepinac--maly {
   display: inline-grid;
@@ -1837,7 +1864,7 @@ html.karta-otevrena body {
   border-radius: 999px;
   background: none;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
   color: var(--seda);
   cursor: pointer;
 }
@@ -1851,12 +1878,12 @@ html.karta-otevrena body {
   padding: 0.6rem 1rem;
   border-radius: 12px;
   background: #f2c230;
-  font-size: 1.1rem;
+  font-size: var(--t-text);
 }
 .zadani__rada b {
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.6rem;
+  font-size: var(--n1);
   letter-spacing: 0.02em;
   margin-left: 0.2rem;
 }
@@ -1875,7 +1902,7 @@ html.karta-otevrena body {
   color: var(--linka);
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 2.2rem;
+  font-size: var(--n3);
   line-height: 1;
 }
 .sipka--ted {
@@ -1898,8 +1925,8 @@ html.karta-otevrena body {
   border: 2px solid var(--cerna);
   border-radius: 999px;
   background: none;
-  font-weight: 800;
-  font-size: 1.05rem;
+  font-weight: 700;
+  font-size: var(--t-maly);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1920,7 +1947,7 @@ html.karta-otevrena body {
   background: var(--povrch);
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 2rem;
+  font-size: var(--n2);
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
@@ -1935,7 +1962,7 @@ html.karta-otevrena body {
 }
 .terc__tl--siroke {
   grid-column: span 2;
-  font-size: 1.6rem;
+  font-size: var(--n1);
 }
 .zadani__cislo {
   display: block;
@@ -1952,7 +1979,7 @@ html.karta-otevrena body {
 .zadani__napoveda {
   margin: 0 0 var(--m2);
   color: var(--seda);
-  font-size: 0.95rem;
+  font-size: var(--t-maly);
 }
 .klavesnice {
   display: grid;
@@ -1969,7 +1996,7 @@ html.karta-otevrena body {
   color: var(--cerna);
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 2.4rem;
+  font-size: var(--n3);
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
@@ -1980,12 +2007,12 @@ html.karta-otevrena body {
 }
 .klavesnice__tl--mensi {
   font-family: var(--text);
-  font-size: 1.5rem;
+  font-size: var(--n1);
 }
 .klavesnice__tl--zapsat {
   background: var(--cerna);
   color: var(--papir);
-  font-size: 1.9rem;
+  font-size: var(--n2);
 }
 .klavesnice__tl--zapsat:active {
   background: #333;
@@ -2015,7 +2042,7 @@ html.karta-otevrena body {
 .pole > legend,
 .kdy__volba > legend {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--t-maly);
   padding: 0;
 }
 .pole input,
@@ -2138,7 +2165,7 @@ html.karta-otevrena body {
   color: var(--inkoust);
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.7rem;
+  font-size: var(--n1);
   line-height: 1;
   white-space: nowrap;
 }
@@ -2150,7 +2177,7 @@ html.karta-otevrena body {
   content: '✓';
   font-family: var(--text);
   font-size: 0.65em;
-  font-weight: 800;
+  font-weight: 700;
   margin-right: 0.35em;
 }
 .druh input:focus-visible + span {
@@ -2239,7 +2266,7 @@ html:has(.vstup) {
   justify-content: center;
   font-family: var(--titul);
   font-weight: 700;
-  font-size: 1.6rem;
+  font-size: var(--n1);
   line-height: 1;
   text-decoration: none;
   color: var(--seda);
@@ -2434,7 +2461,7 @@ html:has(.vstup) {
     margin-top: 0;
   }
   .karta__kdy {
-    font-size: 2.4rem;
+    font-size: var(--n3);
   }
   .karta__hlava .rsvp--velka {
     max-width: 30rem;
