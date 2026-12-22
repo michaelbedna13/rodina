@@ -4,6 +4,7 @@ import './styles.css';
 import { SUPABASE_URL, SUPABASE_KEY, DRUHY } from './config.js';
 import { zapojHry, obrazovkaHry, obrazovkaNovaHra, obrazovkaHra, klikHry, odeslatHru, hlidejHru, klavesaHry } from './hry.js';
 import { obrazovkaSudoku, obrazovkaSudokuHra, zavriSudoku } from './sudoku.js';
+import { LOGO } from './logo.js';
 
 // odkaz z e-mailu, který už neplatí, se vrátí s chybou v adrese
 const chybaOdkazu = /[#&]error(_code)?=/.test(location.hash);
@@ -14,7 +15,6 @@ const app = document.getElementById('app');
 
 const NB = '\u00A0';
 const NAZEV = 'Z dobrého těsta';
-const NAZEV_HTML = `Z${NB}dobrého<br>těsta`; // na dva řádky
 const stav = {
   session: null,
   ja: null, // řádek z rodina_clenove
@@ -502,7 +502,7 @@ function dalsiNarozeniny() {
 /* ---------- obrazovky ---------- */
 
 function obrazovkaNacitani() {
-  return `<div class="nacitani"><span class="nacitani__znak">${NAZEV_HTML}</span></div>`;
+  return `<div class="nacitani"><span class="nacitani__znak">${LOGO}</span></div>`;
 }
 
 function obrazovkaPrihlaseni(rezim = 'prihlasit') {
@@ -510,7 +510,7 @@ function obrazovkaPrihlaseni(rezim = 'prihlasit') {
   const zapomenute = rezim === 'zapomenute';
   const kodZOdkazu = new URLSearchParams(location.search).get('kod') ?? '';
   const uvod = !registrace && !zapomenute;
-  const nadpis = registrace ? 'Nový účet' : zapomenute ? 'Nové heslo' : NAZEV_HTML;
+  const nadpis = registrace ? 'Nový účet' : zapomenute ? 'Nové heslo' : LOGO;
   return `
     <main class="vstup">
       <h1 class="vstup__nadpis ${uvod ? 'vstup__nadpis--nazev' : ''}">${nadpis}</h1>

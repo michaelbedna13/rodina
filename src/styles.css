@@ -2259,8 +2259,13 @@ html:has(.vstup) {
   line-height: 0.92;
   margin: 0;
 }
-.vstup__nadpis--nazev {
-  line-height: 0.84;
+.napis {
+  --hacek: #d62b26;
+  display: block;
+  height: auto;
+}
+.vstup__nadpis--nazev .napis {
+  width: min(100%, 26rem);
 }
 .vstup__uvod {
   margin: 1rem 0 1.75rem;
@@ -2321,10 +2326,7 @@ html:has(.vstup) {
   place-items: center;
 }
 .nacitani__znak {
-  line-height: 0.88;
-  font-family: var(--titul);
-  font-weight: 900;
-  font-size: 5rem;
+  width: 14.5rem;
   animation: dych 1.2s ease-in-out infinite alternate;
 }
 @keyframes dych {
@@ -2601,8 +2603,8 @@ html:has(.vstup) {
     font-size: clamp(5.5rem, min(12.5vw, 55svh), 24rem);
     white-space: nowrap;
   }
-  .vstup__nadpis--nazev {
-    font-size: clamp(5.5rem, min(12.5vw, 36svh), 24rem);
+  .vstup__nadpis--nazev .napis {
+    width: min(100%, 108svh);
   }
   .vstup__uvod {
     grid-area: uvod;
