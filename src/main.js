@@ -4,6 +4,10 @@ import './styles.css';
 import { SUPABASE_URL, SUPABASE_KEY, DRUHY } from './config.js';
 import { zapojHry, obrazovkaHry, obrazovkaNovaHra, obrazovkaHra, klikHry, odeslatHru, hlidejHru, klavesaHry } from './hry.js';
 
+// odkaz z e-mailu, který už neplatí, se vrátí s chybou v adrese
+const chybaOdkazu = /[#&]error(_code)?=/.test(location.hash);
+if (chybaOdkazu) history.replaceState(null, '', location.pathname + location.search);
+
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById('app');
 
@@ -88,8 +92,12 @@ function chybaCesky(e) {
   if (m.includes('already registered')) return 'Tenhle e-mail už účet má. Přihlas se.';
   if (m.includes('email not confirmed')) return `E-mail ještě není potvrzený. V${NB}doručené poště najdeš odkaz na potvrzení.`;
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Registrace je zatím vypnutá. Napiš správci rodiny, ať ti pošle pozvánku.';
+  if (m.includes('different from the old')) return 'Tohle heslo už máš. Zvol si jiné, nebo se jím rovnou přihlas.';
   if (m.includes('password should be')) return 'Heslo musí mít aspoň 6 znaků.';
   if (m.includes('kód rodiny nesedí')) return 'Kód webu nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.';
+  if (m.includes('only request this after')) return 'Odkaz jsme před chvilkou poslali. Další si můžeš vyžádat za minutu.';
+  if (m.includes('not authorized')) return `Na tuhle adresu teď e-mail poslat neumíme. Napiš správci webu.`;
+  if (m.includes('email rate limit')) return 'Teď odešlo moc e-mailů najednou. Zkus to znovu za hodinu.';
   if (m.includes('rate limit')) return 'Moc pokusů za sebou. Zkus to znovu za pár minut.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
   return e?.message ?? 'Něco se nepovedlo. Zkus to znovu.';
@@ -1491,4 +1499,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 zapojHry({ stav, sb, esc, horniLista, navigace, toast, render, chybaCesky, datumKratce, sklon, jmeno, jeSpravce });
+if (chybaOdkazu) {
+  rezimPrihlaseni = 'zapomenute';
+  stav.chyba = 'Odkaz z e-mailu už neplatí. Nech si poslat nový.';
+}
 render();
