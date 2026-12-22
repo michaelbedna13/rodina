@@ -875,7 +875,7 @@ html.karta-otevrena body {
 }
 
 /* úvod: nadpisy sekcí jsou jen tiché popisky, Thunder patří názvům akcí */
-:is(.stranka--domu, .karta) .nadpis {
+:is(.stranka--dvesloupce, .karta) .nadpis:not(.nadpis--velky) {
   font-family: var(--text);
   font-weight: 700;
   font-size: var(--t-vetsi);
@@ -1002,9 +1002,8 @@ html.karta-otevrena body {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: inherit;
+  color: var(--seda);
   font: inherit;
-  font-weight: 700;
   cursor: pointer;
 }
 .akce :focus-visible {
@@ -1111,31 +1110,34 @@ html.karta-otevrena body {
   display: grid;
   gap: 0.35rem;
 }
+.clenove__hlava {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--m3) 0 0;
+  color: var(--seda);
+}
 .clenove {
   list-style: none;
-  margin: var(--m3) 0 0;
+  margin: var(--m2) 0 0;
   padding: 0;
   display: grid;
-  gap: var(--m3);
+  gap: var(--m2);
 }
 .clen {
-  display: grid;
-  gap: 0.3rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--m2);
 }
 .clen__jmeno {
-  font-family: var(--titul);
-  font-weight: 900;
-  font-size: var(--n3);
-  line-height: 0.95;
+  font-weight: 700;
 }
 .clen__jmeno small {
-  font-family: var(--text);
-  font-size: var(--t-drobny);
-  font-weight: 700;
   color: var(--seda);
   margin-left: 0.3rem;
 }
 .clen__narozky {
+  flex: none;
   color: var(--seda);
   font-size: var(--t-maly);
 }
@@ -1159,25 +1161,17 @@ html.karta-otevrena body {
 .hry {
   display: grid;
   gap: var(--m2);
-  margin-top: var(--m3);
+  margin-top: var(--m2);
 }
 .hra {
   display: grid;
-  justify-items: start;
-  padding: var(--m4);
+  gap: var(--m1);
+  padding: 1.25rem;
   border-radius: 20px;
-  background: #f2c230;
-  color: var(--cerna);
+  background: var(--karta);
+  box-shadow: var(--stin-karty);
   text-decoration: none;
   transition: transform 0.1s ease;
-}
-.hra + .hra {
-  background: var(--cerna);
-  color: var(--papir);
-}
-.hra:nth-child(3) {
-  background: #3550f0;
-  color: #fff;
 }
 .hra:active {
   transform: scale(0.985);
@@ -1185,23 +1179,32 @@ html.karta-otevrena body {
 .hra__nazev {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: clamp(4rem, 18vw, 6rem);
+  font-size: var(--n3);
   line-height: 0.92;
 }
 .hra__popis {
-  margin-top: var(--m1);
-  max-width: 28ch;
-  font-weight: 600;
-  line-height: 1.35;
-  text-wrap: pretty;
+  color: var(--seda);
 }
-.hra__start {
+/* rozehraná hra je jediná barevná plocha na stránce: k ní se člověk vrací nejčastěji */
+.sekce--prvni {
   margin-top: var(--m3);
-  white-space: nowrap;
-  padding: 0.55rem 1.2rem;
-  border-radius: 999px;
-  border: 2px solid currentColor;
-  font-weight: 700;
+}
+.rozehrane .hry-seznam {
+  margin-top: var(--m2);
+  gap: var(--m2);
+}
+.rozehrane .hra-radek a {
+  padding: 1.25rem;
+  border-radius: 20px;
+  background: #f2c230;
+}
+.rozehrane .hra-radek__hra {
+  font-weight: 900;
+  font-size: var(--n3);
+  line-height: 0.92;
+}
+.rozehrane .hra-radek__kdy {
+  color: inherit;
 }
 .hry-seznam {
   list-style: none;
@@ -1501,9 +1504,6 @@ html.karta-otevrena body {
   .sudoku-urovne {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-  }
-  .hra:nth-child(3) {
-    grid-column: 1 / -1;
   }
   .sudoku__hlava {
     max-width: calc(var(--deska) + var(--m5) + 20rem);
@@ -2515,11 +2515,7 @@ html:has(.vstup) {
     grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
   }
   .hry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--m3);
-  }
-  .hra__nazev {
-    font-size: clamp(5rem, 6vw, 8rem);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .stranka--hra {
     max-width: 60rem;

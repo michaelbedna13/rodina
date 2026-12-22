@@ -188,9 +188,9 @@ function popisHry(hra) {
     return tymy.map((t, i) => `${c.esc(t.nazev)}${NB}<b>${body[i]}</b>`).join(', ');
   }
   const s = stavSipek(hra);
-  return `${hra.nastaveni.start}: ${hra.nastaveni.hraci
+  return hra.nastaveni.hraci
     .map((h, i) => `${c.esc(h.jmeno)}${NB}<b>${s.zbyva[i]}</b>`)
-    .join(', ')}`;
+    .join(', ');
 }
 
 function radekHry(hra) {
@@ -309,31 +309,22 @@ export function obrazovkaHry() {
     <main class="stranka stranka--dvesloupce">
       <div class="sekce--hlavni">
         <h1 class="nadpis nadpis--velky">Hry</h1>
-        <div class="hry">
-          <a class="hra" href="#/hry/cornhole">
-            <span class="hra__nazev">Cornhole</span>
-            <span class="hra__popis">Dva až čtyři týmy, pytlíky na desku a&nbsp;do díry.</span>
-            <span class="hra__start">Nová hra</span>
-          </a>
-          <a class="hra" href="#/hry/sipky">
-            <span class="hra__nazev">Šipky</span>
-            <span class="hra__popis">301, 501 nebo 701, každý sám za sebe.</span>
-            <span class="hra__start">Nová hra</span>
-          </a>
-          <a class="hra" href="#/hry/sudoku">
-            <span class="hra__nazev">Sudoku</span>
-            <span class="hra__popis">Každý den nové, pro celou rodinu stejné.</span>
-            <span class="hra__start">Dnešní sudoku</span>
-          </a>
-        </div>
         ${
           rozehrane.length
-            ? `<section class="sekce">
+            ? `<section class="sekce sekce--prvni rozehrane">
                 <h2 class="nadpis">Rozehrané</h2>
                 <ul class="hry-seznam">${rozehrane.map(radekHry).join('')}</ul>
               </section>`
             : ''
         }
+        <section class="sekce ${rozehrane.length ? '' : 'sekce--prvni'}">
+          <h2 class="nadpis">Nová hra</h2>
+          <div class="hry">
+            <a class="hra" href="#/hry/cornhole"><span class="hra__nazev">Cornhole</span><span class="hra__popis">2 až 4 týmy</span></a>
+            <a class="hra" href="#/hry/sipky"><span class="hra__nazev">Šipky</span><span class="hra__popis">301, 501 nebo 701</span></a>
+            <a class="hra" href="#/hry/sudoku"><span class="hra__nazev">Sudoku</span><span class="hra__popis">Každý den jiné</span></a>
+          </div>
+        </section>
         ${
           hotove.length
             ? `<section class="sekce">

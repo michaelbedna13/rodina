@@ -855,7 +855,7 @@ function obrazovkaRodina() {
     <main class="stranka stranka--dvesloupce">
       <div class="sekce--hlavni">
         <h1 class="nadpis nadpis--velky">Rodina</h1>
-        <p class="uvod">${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')} s${NB}účtem.</p>
+        <p class="clenove__hlava"><span>${stav.clenove.length} ${sklon(stav.clenove.length, 'člověk', 'lidé', 'lidí')}</span><span>Narozeniny</span></p>
         <ul class="clenove">
           ${[...narozky, ...bezNarozenin]
             .map(
@@ -863,7 +863,7 @@ function obrazovkaRodina() {
             <li class="clen">
               <span class="clen__jmeno">${esc(c.jmeno)}${c.user_id === stav.ja.user_id ? ' <small>ty</small>' : ''}${c.je_spravce ? ' <small>správce</small>' : ''}</span>
               <span class="clen__narozky">${
-                c.narozeniny ? `narozeniny ${datumKratce(c.dalsi)}, ${c.za === 0 ? 'dnes' : zaKolik(c.dalsi)}` : 'narozeniny nevyplněné'
+                c.narozeniny ? `${datumKratce(c.dalsi)}, ${c.za === 0 ? 'dnes' : zaKolik(c.dalsi)}` : ''
               }</span>
             </li>`
             )
