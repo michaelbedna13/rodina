@@ -8,6 +8,8 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById('app');
 
 const NB = '\u00A0';
+const NAZEV = 'Z dobrého těsta';
+const NAZEV_HTML = `Z${NB}dobrého<br>těsta`; // na dva řádky
 const stav = {
   session: null,
   ja: null, // řádek z rodina_clenove
@@ -486,17 +488,18 @@ function dalsiNarozeniny() {
 /* ---------- obrazovky ---------- */
 
 function obrazovkaNacitani() {
-  return `<div class="nacitani"><span class="nacitani__znak">Rodina</span></div>`;
+  return `<div class="nacitani"><span class="nacitani__znak">${NAZEV_HTML}</span></div>`;
 }
 
 function obrazovkaPrihlaseni(rezim = 'prihlasit') {
   const registrace = rezim === 'registrace';
   const zapomenute = rezim === 'zapomenute';
   const kodZOdkazu = new URLSearchParams(location.search).get('kod') ?? '';
-  const nadpis = registrace ? 'Nový účet' : zapomenute ? 'Nové heslo' : 'Rodina';
+  const uvod = !registrace && !zapomenute;
+  const nadpis = registrace ? 'Nový účet' : zapomenute ? 'Nové heslo' : NAZEV_HTML;
   return `
     <main class="vstup">
-      <h1 class="vstup__nadpis">${nadpis}</h1>
+      <h1 class="vstup__nadpis ${uvod ? 'vstup__nadpis--nazev' : ''}">${nadpis}</h1>
       <p class="vstup__uvod">${
         registrace
           ? `Účet si zakládá každý sám. Kód webu ti pošle někdo z${NB}nás.`
@@ -1161,10 +1164,10 @@ app.addEventListener('click', async (ev) => {
   if (akce === 'sdilet') {
     const kod = app.querySelector('[data-kod]')?.textContent ?? '';
     const odkaz = `${location.origin}${location.pathname}?kod=${encodeURIComponent(kod)}`;
-    const text = `Máme rodinný web s akcemi a fotkami. Založ si účet tady: ${odkaz} (kód webu: ${kod})`;
+    const text = `Máme rodinný web „${NAZEV}“ s${NB}akcemi a${NB}fotkami. Založ si účet tady: ${odkaz} (kód webu: ${kod})`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Rodina', text });
+        await navigator.share({ title: NAZEV, text });
       } catch {
         /* zrušeno */
       }

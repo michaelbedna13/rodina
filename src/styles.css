@@ -1883,9 +1883,12 @@ html:has(.vstup) {
 .vstup__nadpis {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: clamp(6rem, 34vw, 12rem);
-  line-height: 0.8;
+  font-size: clamp(5rem, 27vw, 9rem);
+  line-height: 0.92;
   margin: 0;
+}
+.vstup__nadpis--nazev {
+  line-height: 0.84;
 }
 .vstup__uvod {
   margin: 1rem 0 1.75rem;
@@ -1946,6 +1949,7 @@ html:has(.vstup) {
   place-items: center;
 }
 .nacitani__znak {
+  line-height: 0.88;
   font-family: var(--titul);
   font-weight: 900;
   font-size: 5rem;
@@ -2222,8 +2226,11 @@ html:has(.vstup) {
   .vstup__nadpis {
     grid-area: nadpis;
     align-self: end;
-    font-size: clamp(8rem, min(24vw, 55svh), 34rem);
+    font-size: clamp(5.5rem, min(12.5vw, 55svh), 24rem);
     white-space: nowrap;
+  }
+  .vstup__nadpis--nazev {
+    font-size: clamp(5.5rem, min(12.5vw, 36svh), 24rem);
   }
   .vstup__uvod {
     grid-area: uvod;

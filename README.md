@@ -1,4 +1,4 @@
-# Rodina
+# Z dobrého těsta
 
 Web pro naši rodinu: nejbližší akce s odpovědí „Přijdu / Nemůžu“, další akce, odkazy na alba s fotkami, narozeniny a seznam členů. Každý má vlastní účet.
 
