@@ -1226,23 +1226,6 @@ html.karta-otevrena body {
   font-weight: 900;
 }
 .hry-seznam {
-  margin-top: var(--m2);
-  gap: var(--m2);
-}
-.rozehrane .hra-radek a {
-  padding: 1.25rem;
-  border-radius: 20px;
-  background: #f2c230;
-}
-.rozehrane .hra-radek__hra {
-  font-weight: 900;
-  font-size: var(--n3);
-  line-height: 0.92;
-}
-.rozehrane .hra-radek__kdy {
-  color: inherit;
-}
-.hry-seznam {
   list-style: none;
   margin: var(--m3) 0 0;
   padding: 0;
