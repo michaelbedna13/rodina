@@ -995,6 +995,75 @@ html.karta-otevrena body {
   }
 }
 
+/* ---------- hierarchie úvodu ----------
+   sytá plocha je jen jedna: nejbližší akce. Další akce a alba jsou tiché
+   neutrální karty, barvu druhu nese jen název. */
+
+.plakat {
+  /* dole barva plynule ztmavne, karta má hloubku a drží nad stránkou */
+  background: linear-gradient(
+    to top in oklab,
+    oklch(from var(--pozadi) calc(l - 0.1) calc(c * 0.92) h),
+    oklch(from var(--pozadi) calc(l - 0.055) calc(c * 0.96) h) 30%,
+    oklch(from var(--pozadi) calc(l - 0.018) c h) 62%,
+    var(--pozadi)
+  );
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 20px 32px -20px oklch(from var(--pozadi) calc(l - 0.1) c h / 0.5);
+}
+.plakat .rsvp--velka .rsvp__tl {
+  border-color: transparent;
+}
+.plakat .rsvp--velka .rsvp__tl[aria-pressed='false'] {
+  background: color-mix(in oklab, var(--inkoust) 18%, transparent);
+}
+.stranka--domu :is(.akce, .album) {
+  --zvuk: oklch(from var(--pozadi) min(l, 0.5) c h);
+  background: var(--povrch);
+  color: var(--cerna);
+}
+.stranka--domu .album {
+  --zvuk: var(--cerna);
+}
+.stranka--domu .akce__nazev {
+  color: var(--zvuk);
+  font-size: 2.5rem;
+}
+.stranka--domu .album__nazev {
+  font-size: 2rem;
+}
+.stranka--domu .akce__kdy {
+  font-size: 1.4rem;
+}
+.stranka--domu :is(.akce__meta, .album__kde) {
+  margin-top: 0.375rem;
+  color: var(--seda);
+}
+.stranka--domu .akce .rsvp {
+  --inkoust: var(--zvuk);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m1);
+  margin-top: var(--m2);
+}
+.stranka--domu .akce .rsvp__tl {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0.5rem 1.25rem 0.4rem;
+  border: 0;
+  background: var(--papir);
+  color: var(--zvuk);
+  font-size: 1.5rem;
+}
+.stranka--domu .akce .rsvp__tl[aria-pressed='true'] {
+  background: var(--zvuk);
+  color: var(--papir);
+}
+.stranka--domu :is(.akce, .album) :focus-visible {
+  outline-color: var(--cerna);
+}
+
 /* ---------- narozeniny a rodina ---------- */
 
 .narozky {
