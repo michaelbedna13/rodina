@@ -317,14 +317,23 @@ export function obrazovkaHry() {
               </section>`
             : ''
         }
-        <section class="sekce ${rozehrane.length ? '' : 'sekce--prvni'}">
-          <h2 class="nadpis">Nová hra</h2>
-          <div class="hry">
-            <a class="hra" href="#/hry/cornhole"><span class="hra__nazev">Cornhole</span><span class="hra__popis">2 až 4 týmy</span></a>
-            <a class="hra" href="#/hry/sipky"><span class="hra__nazev">Šipky</span><span class="hra__popis">301, 501 nebo 701</span></a>
-            <a class="hra" href="#/hry/sudoku"><span class="hra__nazev">Sudoku</span><span class="hra__popis">Každý den jiné</span></a>
-          </div>
-        </section>
+        <div class="hry">
+          <a class="hra" href="#/hry/cornhole">
+            <span class="hra__nazev">Cornhole</span>
+            <span class="hra__popis">Dva až čtyři týmy, pytlíky na desku a&nbsp;do díry.</span>
+            <span class="hra__start">Nová hra</span>
+          </a>
+          <a class="hra" href="#/hry/sipky">
+            <span class="hra__nazev">Šipky</span>
+            <span class="hra__popis">301, 501 nebo 701, každý sám za sebe.</span>
+            <span class="hra__start">Nová hra</span>
+          </a>
+          <a class="hra" href="#/hry/sudoku">
+            <span class="hra__nazev">Sudoku</span>
+            <span class="hra__popis">Každý den nové, pro celou rodinu stejné.</span>
+            <span class="hra__start">Dnešní sudoku</span>
+          </a>
+        </div>
         ${
           hotove.length
             ? `<section class="sekce">

@@ -1161,17 +1161,25 @@ html.karta-otevrena body {
 .hry {
   display: grid;
   gap: var(--m2);
-  margin-top: var(--m2);
+  margin-top: var(--m3);
 }
 .hra {
   display: grid;
-  gap: var(--m1);
-  padding: 1.25rem;
+  justify-items: start;
+  padding: var(--m4);
   border-radius: 20px;
-  background: var(--karta);
-  box-shadow: var(--stin-karty);
+  background: #f2c230;
+  color: var(--cerna);
   text-decoration: none;
   transition: transform 0.1s ease;
+}
+.hra + .hra {
+  background: var(--cerna);
+  color: var(--papir);
+}
+.hra:nth-child(3) {
+  background: #3550f0;
+  color: #fff;
 }
 .hra:active {
   transform: scale(0.985);
@@ -1179,17 +1187,45 @@ html.karta-otevrena body {
 .hra__nazev {
   font-family: var(--titul);
   font-weight: 900;
-  font-size: var(--n3);
+  font-size: clamp(4rem, 18vw, 6rem);
   line-height: 0.92;
 }
 .hra__popis {
-  color: var(--seda);
+  margin-top: var(--m1);
+  max-width: 28ch;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
-/* rozehraná hra je jediná barevná plocha na stránce: k ní se člověk vrací nejčastěji */
+.hra__start {
+  margin-top: var(--m3);
+  white-space: nowrap;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+/* rozehraná hra nad bannery: světlá karta, ať je po ruce a nehádá se s nimi */
 .sekce--prvni {
   margin-top: var(--m3);
 }
+.rozehrane + .hry {
+  margin-top: var(--m4);
+}
 .rozehrane .hry-seznam {
+  margin-top: var(--m2);
+  gap: var(--m2);
+}
+.rozehrane .hra-radek a {
+  padding: 1.25rem;
+  border-radius: 20px;
+  background: var(--karta);
+  box-shadow: var(--stin-karty);
+}
+.rozehrane .hra-radek__hra {
+  font-weight: 900;
+}
+.hry-seznam {
   margin-top: var(--m2);
   gap: var(--m2);
 }
@@ -1504,6 +1540,9 @@ html.karta-otevrena body {
   .sudoku-urovne {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
+  }
+  .hra:nth-child(3) {
+    grid-column: 1 / -1;
   }
   .sudoku__hlava {
     max-width: calc(var(--deska) + var(--m5) + 20rem);
@@ -2515,7 +2554,11 @@ html:has(.vstup) {
     grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
   }
   .hry {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--m3);
+  }
+  .hra__nazev {
+    font-size: clamp(5rem, 6vw, 8rem);
   }
   .stranka--hra {
     max-width: 60rem;
