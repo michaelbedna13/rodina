@@ -576,7 +576,7 @@ function obrazovkaDomu() {
   const fotky = stav.fotky.slice(0, 3);
   return `
     ${prvni ? plakat(prvni) : prazdnyPlakat()}
-    <main class="stranka stranka--dvesloupce">
+    <main class="stranka stranka--dvesloupce stranka--domu">
       <section class="sekce sekce--hlavni">
         <div class="sekce__hlava">
           <h2 class="nadpis">Další akce</h2>
