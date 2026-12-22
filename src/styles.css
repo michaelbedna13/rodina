@@ -148,9 +148,20 @@ textarea {
    místo (text), odpověď, kdo přijde. Mezery jen z řady --m1 až --m5. */
 
 .plakat {
-  background: var(--pozadi);
+  position: relative;
+  isolation: isolate;
+  background: var(--papir);
   color: var(--inkoust);
   padding: 0 var(--okraj) var(--m4);
+}
+/* plakát visí shora jako velká karta: barva až k hornímu okraji, dole kulaté rohy */
+.plakat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pozadi);
+  border-radius: 0 0 28px 28px;
 }
 .plakat .lista {
   padding-top: max(1rem, env(safe-area-inset-top));
