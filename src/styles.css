@@ -1255,6 +1255,56 @@ html.karta-otevrena body {
 .hra-radek__stav {
   grid-column: 1 / -1;
 }
+/* poslední hry: sbalené pod žebříčkem, uvnitř jen úsporné řádky */
+.posledni {
+  margin-top: var(--m4);
+}
+.posledni summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.posledni summary::-webkit-details-marker {
+  display: none;
+}
+.posledni summary::after {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: -0.3rem 0.3rem 0 0;
+  border: solid currentColor;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease-out;
+}
+.posledni[open] summary::after {
+  margin-top: 0.3rem;
+  transform: rotate(225deg);
+}
+.posledni .hry-seznam {
+  margin-top: var(--m1);
+  gap: 0;
+}
+.posledni .hra-radek a {
+  padding: 0.6rem 0;
+}
+.posledni .hra-radek__hra {
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.posledni .hra-radek__stav {
+  color: var(--seda);
+  line-height: 1.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .posledni summary::after {
+    transition: none;
+  }
+}
 .zebricek {
   width: 100%;
   margin-top: var(--m1);

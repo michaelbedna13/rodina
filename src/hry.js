@@ -300,6 +300,16 @@ function zebricek() {
     <p class="drobne">Počítají se dohrané hry. Hosté bez účtu se nepočítají.</p>`;
 }
 
+// poslední hry jsou sbalené; když je někdo otevře, zůstanou otevřené i po překreslení
+let posledniOtevrene = false;
+document.addEventListener(
+  'toggle',
+  (e) => {
+    if (e.target.matches?.('[data-posledni]') && e.target.isConnected) posledniOtevrene = e.target.open;
+  },
+  true,
+);
+
 export function obrazovkaHry() {
   zavriSudoku();
   const rozehrane = c.stav.hry.filter((h) => h.stav === 'probiha');
@@ -334,18 +344,18 @@ export function obrazovkaHry() {
             <span class="hra__start">Dnešní sudoku</span>
           </a>
         </div>
-        ${
-          hotove.length
-            ? `<section class="sekce">
-                <h2 class="nadpis">Poslední hry</h2>
-                <ul class="hry-seznam">${hotove.map(radekHry).join('')}</ul>
-              </section>`
-            : ''
-        }
       </div>
       <section class="sekce bok">
         <h2 class="nadpis">Žebříček</h2>
         ${zebricek()}
+        ${
+          hotove.length
+            ? `<details class="posledni" data-posledni${posledniOtevrene ? ' open' : ''}>
+                <summary><h2 class="nadpis">Poslední hry</h2></summary>
+                <ul class="hry-seznam">${hotove.map(radekHry).join('')}</ul>
+              </details>`
+            : ''
+        }
       </section>
     </main>
     ${c.navigace('hry')}`;
