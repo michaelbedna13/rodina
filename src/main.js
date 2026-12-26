@@ -95,7 +95,6 @@ function chybaCesky(e) {
   if (m.includes('invalid login')) return 'E-mail nebo heslo nesedí.';
   if (m.includes('already registered')) return 'Tenhle e-mail už účet má. Přihlas se.';
   if (m.includes('email not confirmed')) return `E-mail ještě není potvrzený. V${NB}doručené poště najdeš odkaz na potvrzení.`;
-  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Registrace je zatím vypnutá. Napiš správci rodiny, ať ti pošle pozvánku.';
   if (m.includes('different from the old')) return 'Tohle heslo už máš. Zvol si jiné, nebo se jím rovnou přihlas.';
   if (m.includes('password should be')) return 'Heslo musí mít aspoň 6 znaků.';
   if (m.includes('kód rodiny nesedí')) return 'Kód webu nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.';
@@ -103,8 +102,28 @@ function chybaCesky(e) {
   if (m.includes('not authorized')) return `Na tuhle adresu teď e-mail poslat neumíme. Napiš správci webu.`;
   if (m.includes('email rate limit')) return 'Teď odešlo moc e-mailů najednou. Zkus to znovu za hodinu.';
   if (m.includes('rate limit')) return 'Moc pokusů za sebou. Zkus to znovu za pár minut.';
-  if (m.includes('failed to fetch') || m.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
+  if (m.includes('failed to fetch') || m.includes('load failed') || m.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontroluj internet a zkus to znovu.';
   return e?.message ?? 'Něco se nepovedlo. Zkus to znovu.';
+}
+
+// účet zakládá funkce v Supabase, a to jen tomu, kdo zná kód webu
+const CHYBY_REGISTRACE = {
+  kod: 'Kód webu nesedí. Zkontroluj ho u toho, kdo ti poslal odkaz.',
+  existuje: 'Tenhle e-mail už účet má. Přihlas se.',
+  email: 'E-mail nevypadá správně. Zkontroluj ho.',
+  heslo: 'Heslo musí mít aspoň 6 znaků, ale nesmí být moc dlouhé.',
+  moc: 'Moc špatných pokusů za sebou. Zkus to znovu za hodinu.',
+  server: 'Účet se nepodařilo založit. Zkus to za chvilku znovu.',
+};
+async function zalozUcet(udaje) {
+  const odpoved = await fetch(`${SUPABASE_URL}/functions/v1/rodina-registrace`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(udaje),
+  });
+  if (odpoved.ok) return;
+  const { chyba } = await odpoved.json().catch(() => ({}));
+  throw new Error(CHYBY_REGISTRACE[chyba] ?? CHYBY_REGISTRACE.server);
 }
 
 let toastTimer;
@@ -918,7 +937,8 @@ function obrazovkaNenalezeno() {
 
 /* ---------- router ---------- */
 
-let rezimPrihlaseni = 'prihlasit';
+// kdo přijde z pozvánky s kódem, chce si založit účet
+let rezimPrihlaseni = new URLSearchParams(location.search).has('kod') ? 'registrace' : 'prihlasit';
 
 function render() {
   const cesta = location.hash.replace(/^#/, '').split('?')[0] || '/';
@@ -1032,6 +1052,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && app.querySelector('.karta')) zavritKartu();
   else klavesaHry(e);
 });
+
+// přiblížení dvěma prsty: Safari na iPhonu zákaz ve viewportu ignoruje
+for (const typ of ['gesturestart', 'gesturechange']) document.addEventListener(typ, (e) => e.preventDefault(), { passive: false });
 
 // tažení karty dolů zavře kartu (jen když je obsah karty odscrollovaný nahoru).
 // Karta jede přesně pod prstem, závoj průběžně slábne a po puštění karta
@@ -1318,19 +1341,11 @@ app.addEventListener('submit', async (ev) => {
       if (error) throw error;
     } else if (typ === 'registrace') {
       const jmenoNove = d.jmeno.trim();
-      localStorage.setItem('rodina-cekajici', JSON.stringify({ jmeno: jmenoNove, kod: d.kod.trim() }));
-      const { data, error } = await sb.auth.signUp({
-        email: d.email.trim(),
-        password: d.heslo,
-        options: { data: { jmeno: jmenoNove }, emailRedirectTo: `${location.origin}${location.pathname}` },
-      });
+      await zalozUcet({ jmeno: jmenoNove, email: d.email.trim(), heslo: d.heslo, kod: d.kod });
+      localStorage.removeItem('rodina-cekajici');
+      const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.heslo });
       if (error) throw error;
-      if (!data.session) {
-        rezimPrihlaseni = 'prihlasit';
-        render();
-        toast('Účet je založený. Potvrď e-mail přes odkaz ve schránce a\u00a0pak se přihlas.');
-        return;
-      }
+      toast(`Vítej v${NB}rodině, ${jmenoNove}.`);
     } else if (typ === 'zapomenute') {
       const { error } = await sb.auth.resetPasswordForEmail(d.email.trim(), {
         redirectTo: `${location.origin}${location.pathname}`,
